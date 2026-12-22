@@ -1,0 +1,17 @@
+{{- /* Stops the build when the theme's templates for Markdown pictures or links aren't
+the ones a page is printed with: useEmbedded = "always" puts Hugo's own in their
+place from Hugo 0.152, and a site can have its own, for every page, for one folder
+(layouts/episodes/_markup/) or for the feed (render-link.podcast.xml). Those publish
+the photos as they are. Runs for every page, in each format it's printed in, and
+stops once for each format.
+
+  partial "check-hooks.html" (dict "page" . "format" "html") */ -}}
+{{- $missing := partialCached "hooks-missing.html" site.Home .format -}}
+{{- if $missing -}}
+  {{- partialCached "hooks-stop.html" (dict "missing" $missing) .format -}}
+{{- else -}}
+  {{- with partial "hooks-missing.html" .page -}}
+    {{- /* Cached, so it's said once, for the first such page. */ -}}
+    {{- partialCached "hooks-stop.html" (dict "missing" . "page" $.page) $.format "page" -}}
+  {{- end -}}
+{{- end -}}

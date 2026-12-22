@@ -1,0 +1,7 @@
+{{- /* The stop for photos/printed-by.html, said once for each photo on each page. */ -}}
+{{- $again := "Then delete public/, or the folder you build the site into, before you build again." -}}
+{{- if .partial -}}
+  {{- errorf "Longplay: %s: layouts/_partials/%s printed the address of the original photo %q, so Hugo publishes the photo as it is, and it can have the place it was taken in it. The theme's own %s prints only copies: start yours again from it, or delete yours. %s" .file .partial .name .partial $again -}}
+{{- else -}}
+  {{- errorf "Longplay: %s: the page has the address of the original photo %q in it. When a shortcode or template prints that address, Hugo publishes the photo as it is, and the photo can have the place it was taken in it. Have the shortcode or template print a copy made with .Resize or .Process instead. %s" .file .name $again -}}
+{{- end -}}

@@ -1,0 +1,17 @@
+{{- /* "Episode 48, with Ansel Pryce. 17 December, 1 hr 12 min."
+
+  partial "byline.html" (dict "episode" $episode "date" "17 December" "length" "1 hr 12 min" "explicit" false) */ -}}
+{{- $name := partial "label.html" .episode -}}
+{{- $guests := partial "names.html" .episode.guests -}}
+{{- $parts := slice -}}
+{{- if and $name $guests -}}
+  {{- $parts = slice (printf "%s, with %s." $name $guests) -}}
+{{- else if $name -}}
+  {{- $parts = slice (printf "%s." $name) -}}
+{{- else if $guests -}}
+  {{- $parts = slice (printf "With %s." $guests) -}}
+{{- end -}}
+{{- /* A number stays on the same line as its unit. */ -}}
+{{- $parts = $parts | append (printf "%s, %s." .date (replace .length " " "\u00a0")) -}}
+{{- if .explicit }}{{ $parts = $parts | append "Explicit." }}{{ end -}}
+{{- return delimit $parts " " -}}

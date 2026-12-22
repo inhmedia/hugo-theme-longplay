@@ -1,0 +1,16 @@
+{{- /* A value from the settings or the front matter as text, whatever type it was
+written as. A list prints as "a, b". Nothing, only spaces, or a group of settings
+is "".
+
+  partial "text.html" site.Params.tagline */ -}}
+{{- $out := "" -}}
+{{- if reflect.IsSlice . -}}
+  {{- $parts := slice -}}
+  {{- range . }}{{ with partial "text.html" . }}{{ $parts = $parts | append . }}{{ end }}{{ end -}}
+  {{- $out = delimit $parts ", " -}}
+{{- else if hasPrefix (printf "%T" .) "float" -}}
+  {{- $out = string . -}}
+{{- else if and (ne . nil) (not (reflect.IsMap .)) -}}
+  {{- $out = printf "%v" . -}}
+{{- end -}}
+{{- return cond (eq (strings.TrimSpace $out) "") "" $out -}}

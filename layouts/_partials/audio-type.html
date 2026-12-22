@@ -1,0 +1,8 @@
+{{- /* The type of an audio file by its name, such as "audio/mpeg", or "" when the
+ending says nothing.
+
+  partial "audio-type.html" "/audio/48.mp3" */ -}}
+{{- $types := dict "mp3" "audio/mpeg" "m4a" "audio/x-m4a" "aac" "audio/aac" "ogg" "audio/ogg" "opus" "audio/ogg" "wav" "audio/wav" -}}
+{{- $address := partial "url-trim.html" . -}}
+{{- $ending := lower (strings.TrimPrefix "." (path.Ext (replaceRE `[?#].*$` "" $address))) -}}
+{{- return (index $types $ending | default "") -}}

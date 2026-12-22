@@ -1,0 +1,76 @@
+{{- /* Every cue of a WebVTT file with words in it, in the order of the file, with
+`start`, `end`, `speaker`, `change` and `text`. A cue with two speakers becomes two.
+"change" means that someone else speaks and the file doesn't say who.
+
+The rules, for every tool's files. They're the ones in the Astro version's vtt.ts.
+
+1. A cue is its times and the lines under them, down to the first empty line. Tags
+   are dropped. A line that holds only a space isn't empty, but a line between it and
+   the next times is the next cue's number. (split.html, clean.html)
+2. Automatic captions have a time inside the text for every word, and scroll: a cue
+   opens with the last line of the one before. If a cue of two lines or more does
+   that, the file scrolls, and every line that repeats that way is dropped.
+   (scrolled.html)
+3. A file names its speakers if one of these is true. In any other file nobody is
+   named and every word stays. (speakers.html)
+   - It has a voice tag (<v Tam Reyes>) or a label in brackets ([Tam Reyes]: or
+     [Speaker 1]).
+   - Two lines or more start with "Name:" for a host, a guest or "Speaker 1".
+   - The first line starts with "Name:", and at least two different names come back
+     or one is a host, a guest or "Speaker 1". Music and sounds on a line of their own
+     don't count as the first line.
+4. With voice tags, a colon is only a colon. Without them, "Name:" at the start of a
+   line is a speaker if it's a host or guest (full, first or last name), "Speaker 1",
+   or a name that comes back. After ">>" it always is, with voice tags too. A name is
+   up to four words, the first and the last with a capital. Brackets with no colon
+   need a host, a guest or "Speaker 1", so [laughs] stays in the text. (name.html,
+   label.html)
+5. A line with no name belongs to whoever was speaking. ">>" is someone new. With no
+   name after it, that's "Another speaker" once the file has named someone. (turns.html)
+6. A paragraph ends when someone else speaks, when a chapter starts, at the first full
+   stop after 600 characters, or at the first cue after 900. (turns.html)
+7. A cue belongs to the chapter that is on when the cue is half over. (turns.html)
+
+  partial "transcript/cues.html" (dict "text" $file "people" (slice "Tam Reyes")) */ -}}
+{{- $cues := partial "transcript/split.html" .text -}}
+{{- $out := slice -}}
+{{- if $cues -}}
+  {{- /* The words of the whole file as one text, to change them all at once: \n
+  between lines, and \x1e between cues. */ -}}
+  {{- $words := slice }}{{ range $cues }}{{ $words = $words | append .words }}{{ end -}}
+  {{- $words = delimit $words "\x1e" -}}
+  {{- $voices := gt (len (findRE `<v(?:\.[^\s>]*)?\s+[^>]+>` $words 1)) 0 -}}
+  {{- $timed := gt (len (findRE `<(?:\d+:)?\d{1,2}:\d{2}[.,]\d{1,3}>` $words 1)) 0 -}}
+  {{- if $timed }}{{ $words = partial "transcript/scrolled.html" $words }}{{ end -}}
+  {{- /* A voice tag reads as a label in brackets, on a line of its own. */ -}}
+  {{- $words = replaceRE `<v(?:\.[^\s>]*)?[ \t\f]+([^>\n\x1e]+)>` "\n[$1]: " $words -}}
+  {{- $words = partial "transcript/clean.html" $words -}}
+  {{- if $timed }}{{ $words = replace $words " >>" "\n>>" }}{{ end -}}
+  {{- $words = replaceRE `\n*\x1e\n*` "\x1e" (trim (replaceRE `\n+` "\n" $words) "\n") -}}
+  {{- $speakers := partial "transcript/speakers.html" (dict "words" $words "people" .people "voices" $voices) -}}
+
+  {{- /* A name on a line of its own is for the words that come next. */ -}}
+  {{- $speaker := "" }}{{ $change := false -}}
+  {{- $cue := dict -}}
+  {{- range $i, $lines := split $words "\x1e" -}}
+    {{- $times := index $cues $i -}}
+    {{- $begun := false -}}
+    {{- range split $lines "\n" -}}
+      {{- $label := partial "transcript/label.html" (dict "line" . "speakers" $speakers) -}}
+      {{- if $label.speaker -}}
+        {{- $speaker = $label.speaker }}{{ $change = false -}}
+      {{- else if $label.change -}}
+        {{- $speaker = "" }}{{ $change = true -}}
+      {{- end -}}
+      {{- if and $label.words $begun (not $speaker) (not $change) -}}
+        {{- $cue = merge $cue (dict "text" (print $cue.text " " $label.words)) -}}
+      {{- else if $label.words -}}
+        {{- with $cue }}{{ $out = $out | append . }}{{ end -}}
+        {{- $cue = dict "start" $times.start "end" $times.end "speaker" $speaker "change" $change "text" $label.words -}}
+        {{- $begun = true }}{{ $speaker = "" }}{{ $change = false -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- with $cue }}{{ $out = $out | append . }}{{ end -}}
+{{- end -}}
+{{- return $out -}}

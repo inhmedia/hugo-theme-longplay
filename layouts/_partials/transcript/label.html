@@ -1,0 +1,25 @@
+{{- /* One line of a transcript: the `speaker` it names, whether it marks a `change` of
+speaker without a name, and its `words` without either.
+
+  partial "transcript/label.html" (dict "line" $line "speakers" $speakers) */ -}}
+{{- $words := .line }}{{ $speaker := "" -}}
+{{- $names := .speakers.names -}}
+{{- $marked := hasPrefix .line ">>" -}}
+{{- if $marked }}{{ $words = replaceRE `^>>+ ?` "" $words }}{{ end -}}
+{{- if hasPrefix $words "[" -}}
+  {{- range findRESubmatch `^\[([^\]]+)\](:?) ?` $words 1 -}}
+    {{- if or (index . 2) (eq (partial "transcript/name.html" (dict "name" (index . 1) "names" $names)) "known") -}}
+      {{- $speaker = index . 1 }}{{ $words = strings.TrimPrefix (index . 0) $words -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if and (not $speaker) .speakers.labelled (in $words ":") (or $marked (not .speakers.voices)) -}}
+  {{- $before := .speakers.before -}}
+  {{- range findRESubmatch `^([^\s:]+(?: [^\s:]+){0,4}):(?: |$)` $words 1 -}}
+    {{- $name := index . 1 -}}
+    {{- if or (index $before $name) (and $marked (partial "transcript/name.html" (dict "name" $name "names" $names))) -}}
+      {{- $speaker = $name }}{{ $words = strings.TrimPrefix (index . 0) $words -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return dict "speaker" $speaker "change" (and $marked (not $speaker)) "words" $words -}}

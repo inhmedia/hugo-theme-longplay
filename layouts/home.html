@@ -1,0 +1,52 @@
+{{- /* The home page: the latest episode with its player, the ones before it, a few lines
+of the transcript, and where to follow the show. */ -}}
+{{- define "main" }}
+{{- $settings := partialCached "settings.html" "" }}
+{{- $episodes := partialCached "episodes.html" "" }}
+{{- with $episodes }}
+{{ partial "episode-head.html" (dict "episode" (index . 0)) }}
+{{- else }}
+<section class="latest wrap">
+  <div>
+    <h2 class="latest__title">No episodes yet</h2>
+    <p class="latest__text">New episodes will be listed here.</p>
+  </div>
+</section>
+{{- end }}
+{{- with after 1 $episodes }}
+<section class="crate" id="episodes" aria-labelledby="ep-title">
+  <div class="wrap">
+    <div class="crate__head">
+      <h2 id="ep-title">Earlier episodes</h2>
+      <a href="{{ relURL "episodes/" }}">All {{ len $episodes }} episodes</a>
+    </div>
+    {{ partial "episode-list.html" (dict "episodes" (first 6 .) "level" 3) }}
+  </div>
+</section>
+{{- end }}
+{{- with $episodes }}
+{{- $latest := index . 0 }}
+{{- with partialCached "transcript.html" $latest $latest.page.Path }}
+<section class="script wrap" id="transcripts" aria-labelledby="sc-title">
+  <div class="script__intro">
+    <h2 id="sc-title">Transcripts</h2>
+    {{- with $settings.transcripts }}
+    <p>{{ . }}</p>
+    {{- end }}
+    <a href="{{ $latest.page.RelPermalink }}#transcript">Open the {{ if and (eq $latest.type "full") (isset $latest "number") }}{{ partial "spoken-name.html" $latest }} {{ end }}transcript</a>
+  </div>
+  <div>
+    {{- partial "lines.html" (dict "lines" (partial "transcript/excerpt.html" (dict "lines" . "chapters" $latest.chapters "count" 4)) "audio" $latest.audio.src "lit" 1) }}
+  </div>
+</section>
+{{- end }}
+{{- end }}
+{{- with .Content }}
+<div class="crate">
+  <div class="wrap">
+    <div class="prose">{{ . }}</div>
+  </div>
+</div>
+{{- end }}
+{{ partial "follow.html" (dict "full" false) }}
+{{- end }}

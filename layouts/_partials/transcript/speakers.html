@@ -1,0 +1,46 @@
+{{- /* Who a transcript names, read from all of it before any line is given to someone:
+  names     the full, first and last names of the hosts and guests, in small letters
+  voices    whether the file has voice tags
+  labelled  whether the file names its speakers
+  before    for each name before a colon, whether it's a speaker's
+
+  partial "transcript/speakers.html" (dict "words" $words "people" $people "voices" true) */ -}}
+{{- $names := slice -}}
+{{- range .people -}}
+  {{- $parts := split (lower .) " " -}}
+  {{- $names = $names | append (lower .) (index $parts 0) (index (last 1 $parts) 0) -}}
+{{- end -}}
+{{- $lines := replaceRE `(?m)^>>+ ?` "" (trim (replaceRE `\x1e+` "\n" .words) "\n") -}}
+{{- $colon := `(?m)^([^\s:]+(?: [^\s:]+){0,4}):(?: |$)` -}}
+
+{{- /* How often each name comes before a colon, and which of them are hosts or guests.
+Not with merge, which takes "Tam" and "TAM" for one name. */ -}}
+{{- $counts := newScratch }}{{ $who := newScratch }}{{ $before := newScratch }}{{ $known := 0 -}}
+{{- if not .voices -}}
+  {{- range findRESubmatch $colon $lines -}}
+    {{- $name := index . 1 -}}
+    {{- if eq ($who.Get $name) nil }}{{ $who.Set $name (partial "transcript/name.html" (dict "name" $name "names" $names)) }}{{ end -}}
+    {{- if $who.Get $name }}{{ $counts.Add $name 1 }}{{ end -}}
+    {{- if eq ($who.Get $name) "known" }}{{ $known = add $known 1 }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- $speakers := 0 -}}
+{{- range $name, $count := $counts.Values -}}
+  {{- $is := or (gt $count 1) (eq ($who.Get $name) "known") -}}
+  {{- $before.Set $name $is -}}
+  {{- if $is }}{{ $speakers = add $speakers 1 }}{{ end -}}
+{{- end -}}
+
+{{- $opens := false -}}
+{{- range split $lines "\n" -}}
+  {{- if not (findRE `^(?:[\[(*♪].*[\])*♪]|♪)$` . 1) -}}
+    {{- range findRESubmatch $colon . 1 }}{{ $opens = ne ($before.Get (index . 1)) nil }}{{ end -}}
+    {{- break -}}
+  {{- end -}}
+{{- end -}}
+{{- $brackets := false -}}
+{{- range findRESubmatch `(?m)^\[([^\]\n]+)\](:?)` $lines -}}
+  {{- if or (index . 2) (eq (partial "transcript/name.html" (dict "name" (index . 1) "names" $names)) "known") }}{{ $brackets = true }}{{ break }}{{ end -}}
+{{- end -}}
+{{- $labelled := or $brackets (gt $known 1) (and $opens (or (gt $known 0) (gt $speakers 1))) -}}
+{{- return dict "names" $names "voices" .voices "labelled" $labelled "before" $before.Values -}}

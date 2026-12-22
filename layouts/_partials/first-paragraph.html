@@ -1,0 +1,22 @@
+{{- /* The first paragraph of a Markdown text, without its marks. Headings, quotes,
+tables, lists, pictures, HTML and blocks that start with a shortcode are passed over.
+The same rules as firstParagraph() in the Astro version's text.ts.
+
+  partial "first-paragraph.html" .RawContent */ -}}
+{{- $out := "" -}}
+{{- $skip := `^([<#>|-]|\*\s|\d+\.\s|!\[|\[[^\]]+\]:|\{\{|(import|export)\s)` -}}
+{{- $body := replaceRE "(?ms)^```.*?^```[^\\n]*$|^~~~.*?^~~~[^\\n]*$" "" (replace . "\r" "") -}}
+{{- range split (replaceRE `\n\s*\n` "\x1e" $body) "\x1e" -}}
+  {{- $block := strings.TrimSpace . -}}
+  {{- if and $block (not (findRE $skip $block 1)) -}}
+    {{- $out = $block
+      | replaceRE `!\[[^\]]*\]\([^)]*\)|\[\^[^\]]+\]|<[^>]+>|\{\{[<%].*?[%>]\}\}` ""
+      | replaceRE `\[([^\]]+)\](?:\([^)]*\)|\[[^\]]*\])` "$1"
+      | replaceRE "[*_`]" ""
+      | replaceRE `\s+` " "
+      | strings.TrimSpace
+    -}}
+    {{- break -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

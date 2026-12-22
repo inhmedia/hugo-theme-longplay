@@ -1,0 +1,45 @@
+{{- /* Checks the pages in a folder of the project, and in every folder inside it, for
+photos Hugo would publish, and that no page has the address of one of the theme's.
+The content can be in any folder (contentDir), so this looks in all but Hugo's others.
+
+  partial "photos/check-folder.html" "content/party" */ -}}
+{{- $folder := . -}}
+{{- $others := slice "archetypes" "assets" "data" "i18n" "layouts" "node_modules" "public" "resources" "static" "themes" "_vendor" -}}
+{{- $pages := false }}{{ $names := slice -}}
+{{- range os.ReadDir ($folder | default ".") -}}
+  {{- $names = $names | append .Name -}}
+  {{- with findRESubmatch `^(.+)\.mdx$` .Name 1 -}}
+    {{- warnf "Longplay: %s: Hugo doesn't read MDX, so this page isn't on the site. Rename it to %s.md." (path.Join $folder (index . 0 0)) (index . 0 1) -}}
+  {{- end -}}
+  {{- if and .IsDir (not (hasPrefix .Name ".")) (or $folder (not (in $others .Name))) -}}
+    {{- partial "photos/check-folder.html" (path.Join $folder .Name) -}}
+  {{- else if findRE `^_?index\.` .Name 1 -}}
+    {{- $pages = true -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* A page called episodes, 404 or index takes the place of the theme's, or Hugo
+leaves it out, and which one changes from build to build. So this goes by the files. */ -}}
+{{- $root := eq $folder "content" -}}
+{{- range partialCached "content-folders.html" "" }}{{ if hasSuffix . (printf "/%s" $folder) }}{{ $root = true }}{{ end }}{{ end -}}
+{{- if $root -}}
+  {{- range $names -}}
+    {{- with findRESubmatch `^(episodes|404|index)\.(md|markdown|html?)$` . 1 -}}
+      {{- errorf "Longplay: %s: The page \"%s\" has the same address as a page of the theme. Rename it in %s/." (path.Join $folder (index . 0 0)) (index . 0 1) $folder -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if $pages -}}
+  {{- /* "content/party" is the page /party, and "sites/en/party" can be too. It's
+  this folder's page only when its own file is here. */ -}}
+  {{- $parts := split $folder "/" -}}
+  {{- $found := false -}}
+  {{- range seq 0 (sub (len $parts) 1) -}}
+    {{- with site.GetPage (printf "/%s" (delimit (after . $parts) "/")) -}}
+      {{- if and .File (eq (path.Dir (partial "file-name.html" .)) $folder) }}{{ partial "photos/check-page.html" . }}{{ $found = true }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and $root (not $found) }}{{ partial "photos/check-page.html" site.Home }}{{ $found = true }}{{ end -}}
+  {{- if not $found }}{{ partial "photos/check-unfound.html" (dict "folder" $folder "names" $names) }}{{ end -}}
+{{- end -}}

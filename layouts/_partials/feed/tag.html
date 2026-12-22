@@ -1,0 +1,26 @@
+{{- /* One tag of the feed: its name, its text, then the names and values of its
+attributes. An attribute without a value is left out, and so is a tag with nothing in it.
+The Astro version's feed trims the spaces around the text and the values of the tags
+the theme adds, but not of the title, link, description, pubDate and content:encoded
+that @astrojs/rss writes itself. So this does the same, by the tag's name.
+
+  partial "feed/tag.html" (slice "podcast:person" "Tam Reyes" "role" "host") */ -}}
+{{- $name := index . 0 -}}
+{{- $keep := in (slice "title" "link" "description" "pubDate" "content:encoded") $name -}}
+{{- $text := string (index . 1) }}{{ if not $keep }}{{ $text = strings.TrimSpace $text }}{{ end -}}
+{{- $text = partial "feed/escape.html" $text -}}
+{{- $attributes := "" }}{{ $key := "" -}}
+{{- range $i, $part := after 2 . -}}
+  {{- if modBool $i 2 -}}
+    {{- $key = $part -}}
+  {{- else if ne (strings.TrimSpace (string $part)) "" -}}
+    {{- $attributes = printf "%s %s=\"%s\"" $attributes $key (partial "feed/escape.html" (strings.TrimSpace (string $part))) -}}
+  {{- end -}}
+{{- end -}}
+{{- $out := "" -}}
+{{- if $text -}}
+  {{- $out = printf "<%s%s>%s</%s>" $name $attributes $text $name -}}
+{{- else if $attributes -}}
+  {{- $out = printf "<%s%s/>" $name $attributes -}}
+{{- end -}}
+{{- return $out -}}

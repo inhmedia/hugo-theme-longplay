@@ -1,0 +1,19 @@
+{{- /* Where Hugo would publish a file beside a page or in assets/, as a path from the
+top of the site with its percent escapes undone, such as /kitchen/café (1).jpg.
+.Key gives it without publishing the file; a page's file has a number after it.
+.Key can't be read for a name with a stray % in it, so then the page's address and
+the name make it.
+
+  partial "photos/address.html" (dict "page" . "file" $file) */ -}}
+{{- $at := "" -}}
+{{- if eq .file.ResourceType "page" -}}
+{{- else if not .page -}}
+  {{- $at = path.Join "/" .file.Name -}}
+{{- else -}}
+  {{- with try .file.Key }}{{ if not .Err }}{{ with try (urls.Parse (replaceRE `_\d+$` "" .Value)) }}{{ if not .Err }}{{ $at = .Value.Path }}{{ end }}{{ end }}{{ end }}{{ end -}}
+  {{- if not $at -}}
+    {{- $base := strings.TrimSuffix "/" (urls.Parse site.BaseURL).Path -}}
+    {{- $at = path.Join (strings.TrimPrefix $base (urls.Parse .page.RelPermalink).Path) .file.Name -}}
+  {{- end -}}
+{{- end -}}
+{{- return $at -}}

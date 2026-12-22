@@ -1,0 +1,20 @@
+{{- /* A path the way a browser writes it in a whole address: a space, an accented
+letter and " < > ` { } percent-encoded, and the rest, ' and ( ) too, as written.
+Podcast apps know an episode's audio by its address, so it's the same as the Astro
+version's. What comes after ? or # is left as it is.
+
+  partial "url-path.html" "/audio/it's (1).mp3" */ -}}
+{{- $parts := findRESubmatch `^([^?#]*)(.*)$` . 1 -}}
+{{- $out := "" -}}
+{{- range split (index $parts 0 1) "" -}}
+  {{- if eq . "\\" -}}
+    {{- $out = print $out "/" -}}
+  {{- else if eq . " " -}}
+    {{- $out = print $out "%20" -}}
+  {{- else if findRE "^[\\x00-\\x1f\"<>`{}\\x7f]$|[^\\x00-\\x7f]" . 1 -}}
+    {{- $out = print $out (urlquery .) -}}
+  {{- else -}}
+    {{- $out = print $out . -}}
+  {{- end -}}
+{{- end -}}
+{{- return print $out (index $parts 0 2) -}}

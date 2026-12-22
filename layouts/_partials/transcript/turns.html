@@ -1,0 +1,33 @@
+{{- /* Cues joined into paragraphs, with `at`, `speaker`, `change`, `text` and `chapter`,
+its place in the list of chapters, or -1 before the first. Rules 5 to 7 in cues.html.
+
+  partial "transcript/turns.html" (dict "cues" $cues "chapters" $chapters) */ -}}
+{{- $chapters := .chapters | default slice -}}
+{{- $out := slice -}}
+{{- $turn := dict }}{{ $texts := slice }}{{ $length := 0 }}{{ $named := false -}}
+{{- range .cues -}}
+  {{- $middle := div (add .start .end) 2.0 -}}
+  {{- $chapter := -1 -}}
+  {{- range $i, $c := $chapters }}{{ if gt $c.at $middle }}{{ break }}{{ end }}{{ $chapter = $i }}{{ end -}}
+  {{- /* Counted the way a browser does, where a character such as an emoji is two. */ -}}
+  {{- $size := add (strings.RuneCount .text) (len (findRE `[\x{10000}-\x{10ffff}]` .text)) -}}
+  {{- $same := and $turn (not .change) (or (not .speaker) (eq .speaker $turn.speaker)) (eq $chapter $turn.chapter) -}}
+  {{- if and $same (gt $length 600) -}}
+    {{- $same = and (le $length 900) (not (findRE `[.!?…]["”’)]?$` (index (last 1 $texts) 0) 1)) -}}
+  {{- end -}}
+  {{- if $same -}}
+    {{- $texts = $texts | append .text -}}
+    {{- $length = add $length 1 $size -}}
+  {{- else -}}
+    {{- with $turn }}{{ $out = $out | append (merge . (dict "text" (delimit $texts " "))) }}{{ end -}}
+    {{- $speaker := or .speaker (cond (eq .change true) "" $turn.speaker) "" -}}
+    {{- $change := and .change $named -}}
+    {{- if $change }}{{ $speaker = "Another speaker" }}{{ end -}}
+    {{- if $speaker }}{{ $named = true }}{{ end -}}
+    {{- $turn = dict "at" .start "speaker" $speaker "change" $change "chapter" $chapter -}}
+    {{- $texts = slice .text -}}
+    {{- $length = $size -}}
+  {{- end -}}
+{{- end -}}
+{{- with $turn }}{{ $out = $out | append (merge . (dict "text" (delimit $texts " "))) }}{{ end -}}
+{{- return $out -}}

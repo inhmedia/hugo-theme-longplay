@@ -1,0 +1,36 @@
+{{- /* Where a link in a page goes: another page (contact.md), a file beside this one
+(notes.pdf), which is published with it, or any address. A linked photo is published
+as a smaller copy. Returns "" for a link that can't be made, with a warning.
+
+  partial "page-link.html" (dict "page" . "address" "contact.md#email") */ -}}
+{{- $page := .page }}{{ $address := .address -}}
+{{- $where := partial "file-name.html" $page -}}
+{{- $name := replaceRE `[?#].*$` "" $address -}}
+{{- $out := "" -}}
+{{- if not (partial "link-allowed.html" (strings.TrimSpace $address)) -}}
+  {{- warnf "Longplay: %s: the link %q was left out: it isn't an address a page should link to." $where (strings.TrimSpace $address) -}}
+{{- else if or (not $name) (findRE `^([a-zA-Z][a-zA-Z0-9+.-]*:|//)` $address 1) -}}
+  {{- $out = partial "href.html" $address -}}
+{{- else if findRE `(?i)\.(md|markdown)$` $name 1 -}}
+  {{- with $page.GetPage $name -}}
+    {{- $out = printf "%s%s" .RelPermalink (strings.TrimPrefix $name $address) -}}
+  {{- else -}}
+    {{- warnf "Longplay: %s: there's no page %q to link to. The words are printed without the link." $where $name -}}
+  {{- end -}}
+{{- else -}}
+  {{- $file := false }}{{ if findRE `\.[a-zA-Z0-9]+$` $name 1 }}{{ $file = partial "file.html" (dict "page" $page "address" $name) }}{{ end -}}
+  {{- if not $file -}}
+    {{- $out = cond (hasPrefix $address "/") (partial "href.html" $address) $address -}}
+  {{- else if not (partial "photos/private.html" $file) -}}
+    {{- $checked := partial "photos/drawing.html" (dict "page" $page "address" $name "file" $file) -}}
+    {{- /* With what came after the name, such as #page=2. */ -}}
+    {{- $out = printf "%s%s" $file.RelPermalink (strings.TrimPrefix $name $address) -}}
+  {{- else -}}
+    {{- with partial "photos/open.html" $file -}}
+      {{- $out = (.Resize (printf "%dx webp" (int (math.Min .Width 2000)))).RelPermalink -}}
+    {{- else -}}
+      {{- warnf "Longplay: %s: Hugo can't read %q as a picture or another kind of file it knows, so the theme leaves it off the site and prints the words without the link. Save a photo as a JPG or PNG. A file of another kind goes in static/, which Hugo publishes as it is." $where $name -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

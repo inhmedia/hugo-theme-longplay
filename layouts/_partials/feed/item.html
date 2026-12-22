@@ -1,0 +1,39 @@
+{{- /* One episode in the feed.
+
+The guid is what podcast apps know an episode by. They treat an episode with a new one
+as a new episode, so it's the page's address, or the guid in the front matter.
+
+  partial "feed/item.html" $episode */ -}}
+{{- $page := .page.Permalink -}}
+{{- $locale := (partialCached "settings.html" "").locale -}}
+{{- /* Apps want a cover as large as the show artwork. A smaller one is left out, and they show the show's. */ -}}
+{{- $cover := "" -}}
+{{- with .cover -}}
+  {{- if ge (math.Min .Width .Height) 1400 }}{{ $cover = (partial "photos/square.html" (dict "image" . "size" 3000 "as" "jpg q90")).Permalink }}{{ end -}}
+{{- end -}}
+{{- $chapters := "" }}{{ with partial "chapters-file.html" . }}{{ $chapters = .Permalink }}{{ end -}}
+{{- $transcript := partial "absolute.html" .transcript -}}
+{{- $out := "" -}}
+{{- /* A tag with nothing in it is left out. So is the number of episode 0: Apple wants one above 0. */ -}}
+{{- range slice
+  (slice "title" .title)
+  (slice "link" $page)
+  (slice "guid" (.guid | default $page) "isPermaLink" (eq .guid ""))
+  (slice "description" .description)
+  (slice "pubDate" (.date.UTC.Format "Mon, 02 Jan 2006 15:04:05 GMT"))
+  (slice "content:encoded" (partial "feed/notes.html" .))
+  (slice "enclosure" "" "url" .audio.url "length" .audio.bytes "type" .audio.type)
+  (slice "itunes:title" .title)
+  (slice "itunes:duration" .duration)
+  (slice "itunes:explicit" .explicit)
+  (slice "itunes:episodeType" .type)
+  (slice "itunes:season" (.season | default ""))
+  (slice "itunes:episode" (.number | default ""))
+  (slice "itunes:image" "" "href" $cover)
+  (slice "podcast:transcript" "" "url" $transcript "type" (cond (eq $transcript "") "" "text/vtt") "language" (cond (eq $transcript "") "" $locale))
+  (slice "podcast:chapters" "" "url" $chapters "type" (cond (eq $chapters "") "" "application/json+chapters"))
+-}}
+  {{- $out = print $out (partial "feed/tag.html" .) -}}
+{{- end -}}
+{{- range .guests }}{{ $out = print $out (partial "feed/tag.html" (slice "podcast:person" .name "role" "guest" "href" (partial "absolute.html" .url))) }}{{ end -}}
+{{- return printf "<item>%s</item>" $out -}}

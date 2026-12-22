@@ -1,0 +1,19 @@
+{{- /* The play button with the chapter and the clock beside it. It's in the player, and
+beside the transcript. "live" is the player at the top: screen readers hear its status,
+and it has room for a longer message.
+
+  partial "controls.html" (dict "episode" $episode "live" true) */ -}}
+{{- $name := partial "spoken-name.html" .episode -}}
+{{- $error := "The audio didn’t load." -}}
+{{- if .live }}{{ $error = "The audio didn’t load. Check your connection and press play again." }}{{ end -}}
+<button class="play" type="button" aria-label="Play {{ $name }}" data-play="Play {{ $name }}" data-pause="Pause {{ $name }}">
+  <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l14 8-14 8z" fill="currentColor"></path></svg>
+  <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" fill="currentColor"></path></svg>
+</button>
+<div class="player__now">
+  {{- if .episode.chapters }}
+  <strong data-now>{{ (index (partial "spans.html" .episode) 0).title }}</strong>
+  {{- end }}
+  <span class="player__status"{{ if .live }} role="status"{{ end }} data-loading="Loading" data-error="{{ $error }}"></span>
+  <span class="player__clock num"><span data-clock>0:00</span> of <span data-total>{{ partial "clock.html" .episode.duration }}</span></span>
+</div>

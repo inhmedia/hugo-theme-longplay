@@ -1,0 +1,8 @@
+{{- /* The season in a list, with the number if there is one: "Season 2, episode 4" or "Season 2". */ -}}
+{{- $out := "" -}}
+{{- if and (eq .type "full") (isset . "number") -}}
+  {{- $out = partial "label.html" . -}}
+{{- else if isset . "season" -}}
+  {{- $out = printf "Season %v" .season -}}
+{{- end -}}
+{{- return $out -}}

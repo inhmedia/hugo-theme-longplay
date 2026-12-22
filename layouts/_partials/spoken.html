@@ -1,0 +1,8 @@
+{{- /* A length the way you'd say it: "1 hr 12 min", "58 min", "45 sec". */ -}}
+{{- $total := int (math.Round (div (math.Round .) 60.0)) -}}
+{{- $out := partial "minutes.html" . -}}
+{{- if ge $total 60 -}}
+  {{- $out = printf "%d hr" (div $total 60) -}}
+  {{- with mod $total 60 }}{{ $out = printf "%s %d min" $out . }}{{ end -}}
+{{- end -}}
+{{- return $out -}}

@@ -1,0 +1,15 @@
+{{- /* Everything in <head>: fonts, search and sharing tags, the icon and the stylesheet. */ -}}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preload" href="{{ relURL "fonts/caprasimo-latin-400-normal.woff2" }}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ relURL "fonts/hanken-grotesk-latin-wght-normal.woff2" }}" as="font" type="font/woff2" crossorigin>
+{{ partial "seo.html" . }}
+<link rel="icon" href="{{ relURL "favicon.svg" }}" type="image/svg+xml">
+<link rel="sitemap" href="{{ relURL "sitemap.xml" }}">
+{{ hugo.Generator }}
+{{- $sheets := slice -}}
+{{- range slice "fonts" "tokens" "global" "components" "hugo" }}{{ $sheets = $sheets | append (resources.Get (printf "css/%s.css" .)) }}{{ end -}}
+{{- with $sheets | resources.Concat "css/longplay.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ .RelPermalink }}">
+{{- end }}
+{{- /**/ -}}

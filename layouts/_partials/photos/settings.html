@@ -1,0 +1,138 @@
+{{- /* What the settings files of the site, or of a theme or module, say about the
+folders Hugo publishes and builds into, since templates can't ask Hugo for them. For
+the site (""): hugo.toml (or config.toml, YAML or JSON), the files in config/_default/
+and in the folder of the environment, such as config/production/, then the HUGO_
+settings in the environment. A setting given on the command line, such as
+--destination, can't be seen. For a theme or module, given by its folder, Hugo reads
+the same files in that folder and takes only the module settings from them. Each file
+is read as the format its name says, as Hugo reads it. One that can't be read stops the
+build, because the folders it names couldn't be checked.
+
+  partialCached "photos/settings.html" "" "settings"
+  partialCached "photos/settings.html" "themes/extra" "settings" "themes/extra"
+
+Returns a map of
+  staticdir    the site's folders in staticDir, or static/ without it, then those in
+               staticDir0 to staticDir10 and in each language, as a list
+  publishdir   the site's publishDir, or ""
+  themesdir    the site's themesDir, or "themes"
+  replacements the site's module.replacements, from a module's path to the folder
+               given in its place
+  mounts       the module mounts, each with source and target
+  imports      the modules imported, each with path, its mounts, and nomounts,
+               ignoreconfig and disable when they are set */ -}}
+{{- $dir := . | default "." -}}
+{{- $site := eq $dir "." -}}
+{{- /* Hugo reads the first of these at the top of the folder, and every one in a folder
+of config/. os.ReadDir sees only the files in that folder; os.Stat would also find a
+theme's hugo.toml for the site's. */ -}}
+{{- $own := dict -}}
+{{- range $in := slice "." "config/_default" (printf "config/%s" hugo.Environment) -}}
+  {{- $found := slice -}}
+  {{- with try (os.ReadDir (path.Join $dir $in)) }}{{ if not .Err }}{{ range .Value }}{{ if not .IsDir }}{{ $found = $found | append .Name }}{{ end }}{{ end }}{{ end }}{{ end -}}
+  {{- $own = merge $own (dict $in $found) -}}
+{{- end -}}
+{{- $names := slice -}}
+{{- range slice "hugo.toml" "hugo.yaml" "hugo.yml" "hugo.json" "config.toml" "config.yaml" "config.yml" "config.json" -}}
+  {{- if and (not $names) (in (index $own ".") .) }}{{ $names = slice (path.Join $dir .) }}{{ end -}}
+{{- end -}}
+{{- range $in := uniq (slice "config/_default" (printf "config/%s" hugo.Environment)) -}}
+  {{- range $base := slice "hugo" "config" "module" "languages" -}}
+    {{- range slice "toml" "yaml" "yml" "json" -}}
+      {{- $name := printf "%s.%s" $base . -}}
+      {{- if in (index $own $in) $name }}{{ $names = $names | append (path.Join $dir $in $name) }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $main := slice }}{{ $extra := slice }}{{ $publish := "" }}{{ $themesDir := "themes" }}{{ $replacements := dict }}{{ $mounts := slice }}{{ $imports := slice -}}
+{{- range $names -}}
+  {{- $name := . -}}
+  {{- $kind := index (split (path.Base $name) ".") 0 -}}
+  {{- with try (os.ReadFile $name) -}}
+    {{- if not .Err -}}
+      {{- $body := .Value -}}
+      {{- $read := try (resources.FromString (printf "longplay/settings/%s" $name) $body | transform.Unmarshal) -}}
+      {{- /* A file with nothing but comments in it is empty. */ -}}
+      {{- $empty := not (strings.TrimSpace (replaceRE `(?m)^\s*(#|//).*$` "" $body)) -}}
+      {{- if and (not $empty) (or $read.Err (not (reflect.IsMap $read.Value))) -}}
+        {{- errorf "Longplay: the theme can't read %s, so it can't check the folders set there for photos that Hugo would publish as they are. Hugo reads it as %s because of its ending." $name (upper (strings.TrimPrefix "." (path.Ext $name))) -}}
+      {{- else if not $read.Err -}}
+        {{- $settings := $read.Value -}}
+        {{- if eq $kind "module" }}{{ $settings = dict "module" $settings }}{{ end -}}
+        {{- if eq $kind "languages" }}{{ $settings = dict "languages" $settings }}{{ end -}}
+        {{- range $key, $value := $settings -}}
+          {{- $key = lower $key -}}
+          {{- /* A theme's or module's settings give Hugo only its module settings. */ -}}
+          {{- if and (not $site) (ne $key "module") -}}
+          {{- else if eq $key "staticdir" -}}
+            {{- $main = slice -}}
+            {{- range cond (reflect.IsSlice $value) $value (slice $value) }}{{ $main = $main | append (print .) }}{{ end -}}
+          {{- else if findRE `^staticdir\d+$` $key 1 -}}
+            {{- range cond (reflect.IsSlice $value) $value (slice $value) }}{{ $extra = $extra | append (print .) }}{{ end -}}
+          {{- else if eq $key "publishdir" -}}
+            {{- $publish = print $value -}}
+          {{- else if eq $key "themesdir" -}}
+            {{- $themesDir = print $value -}}
+          {{- else if and (eq $key "module") (reflect.IsMap $value) -}}
+            {{- range $inner, $list := $value -}}
+              {{- if and (eq (lower $inner) "mounts") (reflect.IsSlice $list) -}}
+                {{- $mounts = slice -}}
+                {{- range $list -}}
+                  {{- if reflect.IsMap . -}}
+                    {{- $mount := dict -}}
+                    {{- range $k, $v := . }}{{ $mount = merge $mount (dict (lower $k) (print $v)) }}{{ end -}}
+                    {{- $mounts = $mounts | append $mount -}}
+                  {{- end -}}
+                {{- end -}}
+              {{- else if and (eq (lower $inner) "imports") (reflect.IsSlice $list) -}}
+                {{- $imports = slice -}}
+                {{- range $list -}}
+                  {{- if reflect.IsMap . -}}
+                    {{- $import := dict "mounts" slice -}}
+                    {{- range $k, $v := . -}}
+                      {{- if eq (lower $k) "path" }}{{ $import = merge $import (dict "path" (print $v)) }}{{ end -}}
+                      {{- if in (slice "nomounts" "ignoreconfig" "disable") (lower $k) }}{{ $import = merge $import (dict (lower $k) (eq (print $v) "true")) }}{{ end -}}
+                      {{- if and (eq (lower $k) "mounts") (reflect.IsSlice $v) -}}
+                        {{- $list := slice -}}
+                        {{- range $v -}}
+                          {{- if reflect.IsMap . -}}
+                            {{- $mount := dict -}}
+                            {{- range $mk, $mv := . }}{{ $mount = merge $mount (dict (lower $mk) (print $mv)) }}{{ end -}}
+                            {{- $list = $list | append $mount -}}
+                          {{- end -}}
+                        {{- end -}}
+                        {{- $import = merge $import (dict "mounts" $list) -}}
+                      {{- end -}}
+                    {{- end -}}
+                    {{- with $import.path }}{{ $imports = $imports | append $import }}{{ end -}}
+                  {{- end -}}
+                {{- end -}}
+              {{- else if and $site (eq (lower $inner) "replacements") -}}
+                {{- $replacements = partial "photos/replacements.html" $list -}}
+              {{- end -}}
+            {{- end -}}
+          {{- else if and (eq $key "languages") (reflect.IsMap $value) -}}
+            {{- range $lang, $language := $value -}}
+              {{- if reflect.IsMap $language -}}
+                {{- range $k, $v := $language -}}
+                  {{- if findRE `^staticdir\d*$` (lower $k) 1 -}}
+                    {{- range cond (reflect.IsSlice $v) $v (slice $v) }}{{ $extra = $extra | append (print .) }}{{ end -}}
+                  {{- end -}}
+                {{- end -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if $site -}}
+  {{- with os.Getenv "HUGO_STATICDIR" }}{{ $main = slice . }}{{ end -}}
+  {{- with os.Getenv "HUGO_PUBLISHDIR" }}{{ $publish = . }}{{ end -}}
+  {{- with os.Getenv "HUGO_THEMESDIR" }}{{ $themesDir = . }}{{ end -}}
+  {{- with os.Getenv "HUGO_MODULE_REPLACEMENTS" }}{{ $replacements = partial "photos/replacements.html" . }}{{ end -}}
+{{- end -}}
+{{- $static := $main | default (slice "static") -}}
+{{- range $extra }}{{ $static = $static | append . }}{{ end -}}
+{{- return dict "staticdir" $static "publishdir" $publish "themesdir" $themesDir "replacements" $replacements "mounts" $mounts "imports" $imports -}}

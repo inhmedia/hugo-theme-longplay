@@ -1,0 +1,89 @@
+{{- /* The folders whose files Hugo puts on the site as they are: the folders the site's
+module mounts give static/, or else the ones in staticDir, staticDir0 to staticDir10
+and the languages, or else static/; and for each theme and module in hugo.Deps, the
+folders that its mounts give static/, or else its static/ folder. A module's mounts are
+the ones the settings that import it give it, or else the ones in its own settings, as
+Hugo takes them. Each is a map of "folder", the folder in the project, and "at", where
+its files go on the site: "" for the top, or "photos" for a mount at static/photos. A
+folder that isn't there is left out. A folder given by its full address inside the
+project is read by its address from the project.
+
+A template can't list a folder outside the project. Such a folder of the site's own is
+in "outside", and photos/checks.html stops the build for it. One of a theme or module,
+or one Hugo downloads, is in "unread": the theme doesn't check those, and
+photos/check-built.html passes over what they put in public/. One whose own settings
+the theme can't read has "any" and its "name": what it puts there is unknown, so a stop
+for a photo in public/ names it as one place the photo can be from.
+
+  partialCached "photos/static-folders.html" "" "static"
+
+Returns a map of "places", "outside" and "unread". */ -}}
+{{- $settings := partialCached "photos/settings.html" "" "settings" -}}
+{{- $found := slice }}{{ $mounted := false -}}
+{{- range $settings.mounts -}}
+  {{- $to := strings.Trim (replace (.target | default "") "\\" "/") "/" -}}
+  {{- if or (eq $to "static") (hasPrefix $to "static/") -}}
+    {{- $mounted = true -}}
+    {{- with .source }}{{ $found = $found | append (dict "folder" . "at" (strings.TrimPrefix "/" (strings.TrimPrefix "static" $to))) }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- if not $mounted -}}
+  {{- range $settings.staticdir }}{{ $found = $found | append (dict "folder" . "at" "") }}{{ end -}}
+{{- end -}}
+{{- /* hugo.Deps has every theme and module, those given with --theme or HUGO_THEME and
+those a theme or module imports too, and which one imports each: the project, which
+has no owner of its own, or another theme or module. */ -}}
+{{- $outsidePath := `^(\.\./|\.\.$|/|[A-Za-z]:)` -}}
+{{- /* This theme's own folder, as the path of this file gives it, without a module's
+@version. Its settings mount nothing, so its static/ is what Hugo publishes. */ -}}
+{{- $self := replaceRE `@[^/]*$` "" (path.Dir (path.Dir (path.Dir (path.Dir (replace templates.Current.Filename "\\" "/"))))) -}}
+{{- range $dep := hugo.Deps -}}
+  {{- if $dep.Owner -}}
+    {{- $module := partial "photos/module-folder.html" $dep -}}
+    {{- $read := and (not (findRE $outsidePath $module 1)) (not (try (os.ReadDir $module)).Err) -}}
+    {{- $from := $settings -}}
+    {{- if $dep.Owner.Owner }}{{ $owner := partial "photos/module-folder.html" $dep.Owner }}{{ $from = partialCached "photos/settings.html" $owner "settings" $owner }}{{ end -}}
+    {{- /* The import that brought it in. A module that module.replacements puts in
+    another folder has that folder as its path. */ -}}
+    {{- $import := dict -}}
+    {{- range $from.imports -}}
+      {{- $path := index $settings.replacements .path | default .path -}}
+      {{- if and (not $import) (not .disable) (eq $path $dep.Path) }}{{ $import = . }}{{ end -}}
+    {{- end -}}
+    {{- $mounts := slice -}}
+    {{- if not $import.nomounts -}}
+      {{- $mounts = $import.mounts | default slice -}}
+      {{- if and (not $mounts) (not $import.ignoreconfig) $read }}{{ $mounts = (partialCached "photos/settings.html" $module "settings" $module).mounts }}{{ end -}}
+      {{- /* Without mounts, Hugo mounts each of its folders, static/ among them. With
+      some, only those. */ -}}
+      {{- if not $mounts }}{{ $mounts = slice (dict "source" "static" "target" "static") }}{{ end -}}
+      {{- /* Mounts in the settings of a module the theme can't read are unknown, so
+      a file in public/ can be its copy. */ -}}
+      {{- $isSelf := hasSuffix (printf "/%s" $self) (printf "/%s" (replace $dep.Path "\\" "/")) -}}
+      {{- if and (not $read) (not $import.mounts) (not $import.ignoreconfig) (not $isSelf) -}}
+        {{- $found = $found | append (dict "folder" $module "at" "" "theme" true "unread" true "any" true "name" ($import.path | default $dep.Path)) -}}
+      {{- end -}}
+    {{- end -}}
+    {{- range $mounts -}}
+      {{- $to := strings.Trim (replace (.target | default "") "\\" "/") "/" -}}
+      {{- if and .source (or (eq $to "static") (hasPrefix $to "static/")) -}}
+        {{- $source := replace .source "\\" "/" -}}
+        {{- if not (findRE `^(/|[A-Za-z]:)` $source 1) }}{{ $source = path.Join $module $source }}{{ end -}}
+        {{- $found = $found | append (dict "folder" $source "at" (strings.TrimPrefix "/" (strings.TrimPrefix "static" $to)) "theme" true "unread" (not $read)) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $places := slice }}{{ $outside := slice }}{{ $unread := slice }}{{ $seen := slice -}}
+{{- range $found -}}
+  {{- $folder := strings.TrimRight "/" (strings.TrimPrefix "./" (replace .folder "\\" "/")) -}}
+  {{- $project := printf "%s/" (strings.TrimRight "/" (replace hugo.WorkingDir "\\" "/")) -}}
+  {{- if hasPrefix $folder $project }}{{ $folder = strings.TrimPrefix $project $folder }}{{ end -}}
+  {{- if or .unread (findRE $outsidePath $folder 1) -}}
+    {{- if .theme }}{{ $unread = $unread | append (dict "folder" $folder "at" .at "any" .any "name" .name) }}{{ else }}{{ $outside = $outside | append (dict "folder" $folder "at" .at) }}{{ end -}}
+  {{- else if and $folder (not (in $seen (printf "%s|%s" $folder .at))) (not (try (os.ReadDir $folder)).Err) -}}
+    {{- $places = $places | append (dict "folder" $folder "at" .at) -}}
+    {{- $seen = $seen | append (printf "%s|%s" $folder .at) -}}
+  {{- end -}}
+{{- end -}}
+{{- return dict "places" $places "outside" $outside "unread" $unread -}}

@@ -1,0 +1,10 @@
+{{- /* The line under a title in a list: the guest and their work, and what kind of
+episode it is when it's a trailer or a bonus. */ -}}
+{{- $who := partial "names.html" .guests -}}
+{{- if eq (len .guests) 1 -}}
+  {{- with (index .guests 0).role }}{{ $who = printf "%s, %s" $who . }}{{ end -}}
+{{- end -}}
+{{- if ne .type "full" -}}
+  {{- $who = printf "%s%s" (partial "label.html" .) (cond (eq $who "") "" (printf " with %s" $who)) -}}
+{{- end -}}
+{{- return $who -}}

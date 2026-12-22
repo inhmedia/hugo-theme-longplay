@@ -1,0 +1,14 @@
+{{- /* Newer and older pages of the episode list, with "Page 2 of 3" between.
+
+  partial "pagination.html" $pager */ -}}
+{{- if gt .TotalPages 1 }}
+<nav class="pages num" aria-label="Pages">
+  {{- with .Prev }}
+  <a href="{{ partial "pager-url.html" . }}" rel="prev">Newer episodes</a>
+  {{- end }}
+  <p>Page {{ .PageNumber }} of {{ .TotalPages }}</p>
+  {{- with .Next }}
+  <a href="{{ partial "pager-url.html" . }}" rel="next">Older episodes</a>
+  {{- end }}
+</nav>
+{{- end -}}

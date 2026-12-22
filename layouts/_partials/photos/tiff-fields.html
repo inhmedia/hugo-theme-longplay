@@ -1,0 +1,33 @@
+{{- /* One directory of a TIFF part: its tags, where the Exif and GPS directories are,
+if this one says, and where the XMP (700), IPTC (33723) and Photoshop (34377) fields
+keep their data, as "tag", "from" and "to", from the start of the file. Other offsets count
+from the start of the part, `t`.
+
+  partial "photos/tiff-fields.html" (dict "text" $bytes "t" 0 "offset" 8 "little" true) */ -}}
+{{- $text := .text }}{{ $len := len $text }}{{ $little := .little }}{{ $t := .t -}}
+{{- $tags := slice }}{{ $exif := 0 }}{{ $gps := 0 }}{{ $data := slice -}}
+{{- /* The bytes in each kind of field. */ -}}
+{{- $sizes := slice 0 1 1 2 4 8 1 1 2 4 8 4 8 -}}
+{{- $at := add $t .offset -}}
+{{- if and (ge .offset 8) (le (add $at 2) $len) -}}
+  {{- $count := partial "photos/tiff-number.html" (dict "text" $text "at" $at "size" 2 "little" $little) -}}
+  {{- if gt $count 1000 }}{{ $count = 1000 }}{{ end -}}
+  {{- if gt $count 0 -}}
+    {{- range $i := seq 0 (sub $count 1) -}}
+      {{- $field := add $at 2 (mul $i 12) -}}
+      {{- if gt (add $field 12) $len }}{{ break }}{{ end -}}
+      {{- $tag := partial "photos/tiff-number.html" (dict "text" $text "at" $field "size" 2 "little" $little) -}}
+      {{- $tags = $tags | append $tag -}}
+      {{- if and (eq $tag 34665) (not $exif) }}{{ $exif = partial "photos/tiff-number.html" (dict "text" $text "at" (add $field 8) "size" 4 "little" $little) }}{{ end -}}
+      {{- if and (eq $tag 34853) (not $gps) }}{{ $gps = partial "photos/tiff-number.html" (dict "text" $text "at" (add $field 8) "size" 4 "little" $little) }}{{ end -}}
+      {{- if in (slice 700 33723 34377) $tag -}}
+        {{- $type := partial "photos/tiff-number.html" (dict "text" $text "at" (add $field 2) "size" 2 "little" $little) -}}
+        {{- $size := mul (cond (lt $type 13) (index $sizes (cond (lt $type 13) $type 0)) 0) (partial "photos/tiff-number.html" (dict "text" $text "at" (add $field 4) "size" 4 "little" $little)) -}}
+        {{- $from := add $field 8 -}}
+        {{- if gt $size 4 }}{{ $from = add $t (partial "photos/tiff-number.html" (dict "text" $text "at" (add $field 8) "size" 4 "little" $little)) }}{{ end -}}
+        {{- if lt $from $len }}{{ $data = $data | append (dict "tag" $tag "from" $from "to" (math.Min $len (add $from $size) | int)) }}{{ end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return (dict "tags" $tags "exif" $exif "gps" $gps "data" $data) -}}

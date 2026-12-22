@@ -1,0 +1,39 @@
+{{- /* Episodes as rows, newest first. The number has a column of its own, until there
+are seasons to go with it. "level" is the level of the titles: 3 under a heading, 2
+straight under the page's title.
+
+  partial "episode-list.html" (dict "episodes" $episodes "level" 3) */ -}}
+{{- $level := .level -}}
+{{- $seasons := partialCached "has-seasons.html" "" -}}
+{{- $artwork := partialCached "artwork.html" "" -}}
+{{- $numbered := false -}}
+{{- if not $seasons }}{{ range .episodes }}{{ if and (eq .type "full") (isset . "number") }}{{ $numbered = true }}{{ end }}{{ end }}{{ end -}}
+<ol class="eps{{ if not $numbered }} eps--plain{{ end }}">
+  {{- range .episodes }}
+  <li class="ep">
+    {{- with cond (eq .cover false) $artwork .cover }}
+    {{- $small := partial "photos/square.html" (dict "image" . "size" 88 "as" "webp") }}
+    {{- $large := partial "photos/square.html" (dict "image" . "size" 176 "as" "webp") }}
+    <img src="{{ $small.RelPermalink }}" srcset="{{ $small.RelPermalink }} 1x, {{ $large.RelPermalink }} 2x" alt="" loading="lazy" decoding="async" width="88" height="88" class="ep__art">
+    {{- else }}
+    <svg class="ep__art" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="100" fill="var(--color-vinyl)"></circle><circle cx="100" cy="100" r="33" fill="var(--color-gold)"></circle><circle cx="100" cy="100" r="6" fill="var(--color-vinyl)"></circle></svg>
+    {{- end }}
+    {{- if $numbered }}
+    <span class="ep__no num">{{ if and (eq .type "full") (isset . "number") }}{{ .number }}{{ end }}</span>
+    {{- end }}
+    <div>
+      {{ printf "<h%d>" $level | safeHTML }}<a href="{{ .page.RelPermalink }}">{{ .title }}</a>{{ printf "</h%d>" $level | safeHTML }}
+      {{- if $seasons }}{{ with partial "season-line.html" . }}
+      <p class="ep__season num">{{ . }}</p>
+      {{- end }}{{ end }}
+      {{- with partial "guest-line.html" . }}
+      <p class="ep__guest">{{ . }}</p>
+      {{- end }}
+    </div>
+    <p class="ep__meta num">
+      <span><time datetime="{{ .date.UTC.Format "2006-01-02" }}">{{ partial "date.html" (dict "date" .date "short" true) }}</time></span>
+      <span>{{ partial "minutes.html" .duration }}</span>
+    </p>
+  </li>
+  {{- end }}
+</ol>

@@ -1,0 +1,33 @@
+{{- /* Structured data. Every node has an @id, so they link up: WebSite → Organization
+(publisher), PodcastSeries → Person (hosts), PodcastEpisode → PodcastSeries. */ -}}
+{{- $settings := partialCached "settings.html" "" -}}
+{{- $meta := .meta }}{{ $artwork := .artwork -}}
+{{- $home := absURL "" -}}
+{{- $graph := partialCached "schema/show.html" (dict "artwork" $artwork "home" $home) -}}
+{{- $webpage := dict
+  "@type" $meta.type
+  "@id" (printf "%s#webpage" $meta.address)
+  "url" $meta.address
+  "name" .title
+  "inLanguage" $settings.locale
+  "isPartOf" (dict "@id" (printf "%s#website" $home))
+  "about" (dict "@id" (printf "%s#podcast" $home))
+-}}
+{{- with .description }}{{ $webpage = merge $webpage (dict "description" .) }}{{ end -}}
+{{- with .image }}{{ $webpage = merge $webpage (dict "primaryImageOfPage" (dict "@type" "ImageObject" "url" .)) }}{{ end -}}
+{{- $more := slice -}}
+{{- with partial "crumbs.html" .page -}}
+  {{- $id := printf "%s#breadcrumb" $meta.address -}}
+  {{- $items := slice -}}
+  {{- range $i, $crumb := . }}{{ $items = $items | append (dict "@type" "ListItem" "position" (add $i 1) "name" .name "item" .url) }}{{ end -}}
+  {{- $webpage = merge $webpage (dict "breadcrumb" (dict "@id" $id)) -}}
+  {{- $more = $more | append (dict "@type" "BreadcrumbList" "@id" $id "itemListElement" $items) -}}
+{{- end -}}
+{{- with $meta.episode -}}
+  {{- $id := printf "%s#episode" $meta.address -}}
+  {{- $webpage = merge $webpage (dict "mainEntity" (dict "@id" $id)) -}}
+  {{- $more = $more | append (partial "schema/episode.html" (dict "episode" . "id" $id "address" $meta.address "image" (cond (eq .cover false) ($artwork | default $.image) $.image))) -}}
+{{- end -}}
+{{- $graph = $graph | append $webpage -}}
+{{- range $more }}{{ $graph = $graph | append . }}{{ end -}}
+{{- return dict "@context" "https://schema.org" "@graph" $graph -}}

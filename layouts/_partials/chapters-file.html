@@ -1,0 +1,15 @@
+{{- /* An episode's chapters for podcast apps, as a file beside its page, or false when it
+has none. The format is Podcasting 2.0's:
+https://github.com/Podcastindex-org/podcast-namespace/blob/main/chapters/jsonChapters.md
+
+  partial "chapters-file.html" $episode */ -}}
+{{- $out := false -}}
+{{- if .chapters -}}
+  {{- $chapters := slice -}}
+  {{- range .chapters }}{{ $chapters = $chapters | append (dict "startTime" .at "title" .title) }}{{ end -}}
+  {{- $data := dict "version" "1.2.0" "title" .title "podcastName" (partialCached "settings.html" "").title "url" .page.Permalink "chapters" $chapters -}}
+  {{- /* The folder as it's named on disk: "café", not "caf%C3%A9". */ -}}
+  {{- $folder := strings.TrimSuffix ".html" (strings.TrimPrefix (urls.Parse (relURL "")).Path (urls.Parse .page.RelPermalink).Path) -}}
+  {{- $out = resources.FromString (path.Join $folder "chapters.json") (printf "%s\n" (jsonify (dict "indent" "  " "noHTMLEscape" true) $data)) -}}
+{{- end -}}
+{{- return $out -}}

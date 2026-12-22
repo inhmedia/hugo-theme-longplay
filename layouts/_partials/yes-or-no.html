@@ -1,0 +1,12 @@
+{{- /* A setting that is true, false or left out: "true", "false" or "". Anything else
+comes back as it was written, so it can be named in a message.
+
+  partial "yes-or-no.html" .Params.explicit */ -}}
+{{- $text := partial "text.html" . -}}
+{{- $word := lower (strings.TrimSpace $text) -}}
+{{- if in (slice "true" "yes" "on") $word -}}
+  {{- $text = "true" -}}
+{{- else if in (slice "false" "no" "off") $word -}}
+  {{- $text = "false" -}}
+{{- end -}}
+{{- return $text -}}

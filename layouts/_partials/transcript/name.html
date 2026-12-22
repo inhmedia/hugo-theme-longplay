@@ -1,0 +1,12 @@
+{{- /* Whether the words before a colon, or in brackets, are someone: "known" for a
+host, a guest or "Speaker 1", "name" for words written like a name, or "".
+
+  partial "transcript/name.html" (dict "name" "Tam Reyes (Host)" "names" $names) */ -}}
+{{- $bare := replaceRE ` ?\([^)]*\)$` "" .name -}}
+{{- $out := "" -}}
+{{- if or (in .names (lower $bare)) (findRE `^speaker(?:[ _-]?\d+|[ _-][a-z])$` (lower $bare) 1) -}}
+  {{- $out = "known" -}}
+{{- else if findRE `^[\p{Lu}\p{Lo}]\S*(?:(?: \S+){0,2} [\p{Lu}\p{Lo}\p{N}]\S*)?$` $bare 1 -}}
+  {{- $out = "name" -}}
+{{- end -}}
+{{- return $out -}}

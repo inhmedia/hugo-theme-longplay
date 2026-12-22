@@ -1,0 +1,4 @@
+{{- /* Whether the show has more than one season, so lists have to say which. */ -}}
+{{- $seasons := slice -}}
+{{- range partialCached "episodes.html" "" }}{{ if isset . "season" }}{{ $seasons = $seasons | append .season }}{{ end }}{{ end -}}
+{{- return gt (len (uniq $seasons)) 1 -}}

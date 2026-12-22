@@ -1,0 +1,17 @@
+{{- /* A clock time, "2:14" or "1:12:04", in seconds. Returns `seconds`, and `error`
+with what's wrong when it isn't one. Without quotes, 58 is a number: it could be
+minutes or seconds, so it's refused.
+
+  partial "seconds.html" "2:14" */ -}}
+{{- $seconds := 0 }}{{ $error := "" -}}
+{{- $text := strings.TrimSpace (partial "text.html" .) -}}
+{{- if or (hasPrefix (printf "%T" .) "int") (hasPrefix (printf "%T" .) "uint") (hasPrefix (printf "%T" .) "float") -}}
+  {{- $error = printf "%s isn't a clock time. Put it in quotes, as minutes and seconds, such as \"58:20\"." $text -}}
+{{- else -}}
+  {{- range findRESubmatch `^(?:(\d+):([0-5]\d)|(\d+)):([0-5]\d)$` $text -}}
+    {{- $seconds = int (add (mul (float (print "0" (index . 1))) 3600) (mul (float (print "0" (index . 2) (index . 3))) 60) (float (index . 4))) -}}
+  {{- else -}}
+    {{- $error = printf "\"%s\" isn't a clock time. Write minutes and seconds, such as 2:14, or hours too, such as 1:12:04." $text -}}
+  {{- end -}}
+{{- end -}}
+{{- return dict "seconds" $seconds "error" $error -}}

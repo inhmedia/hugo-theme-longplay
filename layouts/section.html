@@ -1,0 +1,40 @@
+{{- /* The list of episodes, newest first, or a folder of pages: its own text from
+_index.md, then a link to each page. */ -}}
+{{- define "main" }}
+{{- $pager := partial "pager.html" . }}
+<div class="crate">
+  {{- if $pager }}
+  <div class="wrap">
+    <div class="crate__head">
+      <h1>{{ partial "text.html" .Params.heading | default (partial "page-title.html" .) }}{{ if gt $pager.PageNumber 1 }}, page {{ $pager.PageNumber }}{{ end }}</h1>
+    </div>
+    {{- /* The text of _index.md is on the first page only. */ -}}
+    {{- if eq $pager.PageNumber 1 }}{{ with .Content }}
+    <div class="prose">{{ . }}</div>
+    {{- end }}{{ end }}
+    {{- with $pager.Pages }}
+    {{- $episodes := slice }}
+    {{- range . }}{{ $episodes = $episodes | append (partialCached "episode.html" . .Path) }}{{ end }}
+    {{ partial "episode-list.html" (dict "episodes" $episodes "level" 2) }}
+    {{- else }}
+    <p>No episodes yet. New episodes will be listed here.</p>
+    {{- end }}
+    {{- partial "pagination.html" $pager }}
+  </div>
+  {{- else }}
+  <div class="wrap split">
+    <h1 class="split__title">{{ partial "text.html" .Params.heading | default (partial "page-title.html" .) }}</h1>
+    <div class="prose">
+      {{ .Content }}
+      {{- with where .Pages "Title" "ne" "" }}
+      <ul>
+        {{- range . }}
+        <li><a href="{{ .RelPermalink }}">{{ partial "page-title.html" . }}</a></li>
+        {{- end }}
+      </ul>
+      {{- end }}
+    </div>
+  </div>
+  {{- end }}
+</div>
+{{- end }}

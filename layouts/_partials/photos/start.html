@@ -1,0 +1,19 @@
+{{- /* What a file's first bytes say it is: "raw" for a raw file that doesn't start like
+a TIFF (Canon CR3 and CRW, Fujifilm, Olympus, Panasonic, Sigma and Minolta), "picture"
+for JPEG, PNG, TIFF, WebP, HEIF and AVIF, GIF and JPEG XL, or "". The Astro version
+has the same lists, in src/lib/camera-data.ts.
+
+  partial "photos/start.html" $bytes */ -}}
+{{- $text := . }}{{ $out := "" -}}
+{{- /* Bytes 4 to 11 as numbers, since Go's templates can't cut bytes out of a file:
+"ftyp" and a brand, or the size of a RIFF file and "WEBP". */ -}}
+{{- $numbers := slice }}{{ range seq 4 11 }}{{ if lt . (len $text) }}{{ $numbers = $numbers | append (int (index $text .)) }}{{ end }}{{ end -}}
+{{- $from4 := print (delimit $numbers ",") "," -}}
+{{- $ftyp := hasPrefix $from4 "102,116,121,112," -}}
+{{- $webp := and (hasPrefix $text "RIFF") (hasSuffix $from4 ",87,69,66,80,") (eq (len $numbers) 8) -}}
+{{- if or (and $ftyp (hasPrefix $from4 "102,116,121,112,99,114,120,32,")) (hasPrefix $text "II\x1a\x00\x00\x00HEAPCCDR") (hasPrefix $text "FUJIFILMCCD-RAW") (hasPrefix $text "IIRO") (hasPrefix $text "IIRS") (hasPrefix $text "MMOR") (hasPrefix $text "IIU\x00") (hasPrefix $text "FOVb") (hasPrefix $text "\x00MRM") -}}
+  {{- $out = "raw" -}}
+{{- else if or (hasPrefix $text "\xff\xd8\xff") (hasPrefix $text "\x89PNG\r\n\x1a\n") (hasPrefix $text "II*\x00") (hasPrefix $text "MM\x00*") $webp $ftyp (hasPrefix $text "GIF8") (hasPrefix $text "\xff\x0a") (hasPrefix $text "\x00\x00\x00\x0cJXL ") -}}
+  {{- $out = "picture" -}}
+{{- end -}}
+{{- return $out -}}

@@ -1,0 +1,6 @@
+{{- /* Stops the build when a page's content has the address of an original photo
+(photos/printed.html), which a shortcode of the site's own can print. Runs once for
+each page in each build.
+
+  partialCached "photos/check-printed.html" . "printed" .Path */ -}}
+{{- partial "photos/printed-by.html" (dict "page" . "text" .Content) -}}

@@ -1,0 +1,40 @@
+{{- /* The nodes every page has: the site, its owner, the show and its hosts.
+
+  partialCached "schema/show.html" (dict "artwork" $address "home" (absURL "")) */ -}}
+{{- $settings := partialCached "settings.html" "" -}}
+{{- $home := .home }}{{ $artwork := .artwork -}}
+{{- $owner := dict "@id" (printf "%s#organization" $home) -}}
+{{- $about := dict "name" $settings.title "url" $home "inLanguage" $settings.locale "publisher" $owner -}}
+{{- with $settings.description }}{{ $about = merge $about (dict "description" .) }}{{ end -}}
+{{- $website := merge $about (dict "@type" "WebSite" "@id" (printf "%s#website" $home)) -}}
+{{- $organization := merge $owner (dict "@type" "Organization" "name" $settings.owner.name "url" $home) -}}
+{{- $series := merge $about (dict "@type" "PodcastSeries" "@id" (printf "%s#podcast" $home) "webFeed" (absURL "podcast.xml")) -}}
+{{- with $settings.category.sub | default $settings.category.name }}{{ $series = merge $series (dict "genre" .) }}{{ end -}}
+{{- with $artwork -}}
+  {{- $organization = merge $organization (dict "logo" (dict "@type" "ImageObject" "url" .)) -}}
+  {{- $series = merge $series (dict "image" .) -}}
+{{- end -}}
+
+{{- $hosts := slice }}{{ $ids := slice -}}
+{{- range $settings.hosts -}}
+  {{- $id := printf "%s#%s" $home (trim (replaceRE `[^\p{L}\p{N}]+` "-" (lower .name)) "-") -}}
+  {{- $ids = $ids | append (dict "@id" $id) -}}
+  {{- $host := dict "@type" "Person" "@id" $id "name" .name -}}
+  {{- $about := slice }}{{ range slice .bio .more }}{{ with . }}{{ $about = $about | append . }}{{ end }}{{ end -}}
+  {{- with delimit $about " " }}{{ $host = merge $host (dict "description" .) }}{{ end -}}
+  {{- with .url }}{{ $host = merge $host (dict "url" (partial "absolute.html" .)) }}{{ end -}}
+  {{- $hosts = $hosts | append $host -}}
+{{- end -}}
+{{- with $ids }}{{ $series = merge $series (dict "author" .) }}{{ end -}}
+
+{{- /* A link to an app's front page says nothing about this show, so it isn't one of its profiles. */ -}}
+{{- $profiles := slice -}}
+{{- range $settings.follow -}}
+  {{- $url := string .href -}}
+  {{- if and (findRE `(?i)^https?://` $url 1) (not (in (slice "" "/") (urls.Parse $url).Path)) }}{{ $profiles = $profiles | append $url }}{{ end -}}
+{{- end -}}
+{{- with $profiles }}{{ $series = merge $series (dict "sameAs" .) }}{{ end -}}
+{{- /* One at a time: after an empty list, append would add a list as one item. */ -}}
+{{- $out := slice $website $organization $series -}}
+{{- range $hosts }}{{ $out = $out | append . }}{{ end -}}
+{{- return $out -}}

@@ -1,0 +1,10 @@
+{{- /* A whole number from the front matter. Returns `ok` and `number`.
+
+  partial "whole.html" (dict "value" .Params.season "min" 1) */ -}}
+{{- $out := dict "ok" false "number" 0 -}}
+{{- $text := strings.TrimSpace (partial "text.html" .value) -}}
+{{- if findRE `^\d{1,15}$` $text 1 -}}
+  {{- $number := int (float $text) -}}
+  {{- $out = dict "ok" (ge $number .min) "number" $number -}}
+{{- end -}}
+{{- return $out -}}

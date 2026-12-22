@@ -1,0 +1,5 @@
+{{- /* Seconds as a clock time: 134 is "2:14", 4324 is "1:12:04". */ -}}
+{{- $s := int (math.Floor .) -}}
+{{- $out := printf "%d:%02d" (div (mod $s 3600) 60) (mod $s 60) -}}
+{{- with div $s 3600 }}{{ $out = printf "%d:%02d:%02d" . (div (mod $s 3600) 60) (mod $s 60) }}{{ end -}}
+{{- return $out -}}

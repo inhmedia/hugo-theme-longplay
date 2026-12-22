@@ -1,0 +1,11 @@
+{{- /* The show notes for podcast apps, with whole addresses. Without notes, the
+description. */ -}}
+{{- $out := printf "<p>%s</p>" (replaceRE `&apos;` "'" (partial "feed/escape.html" .description)) -}}
+{{- if .hasNotes -}}
+  {{- $out = strings.TrimSpace (partial "absolute-links.html" (dict "html" (string .page.Content) "page" .page.Permalink)) -}}
+  {{- /* Hugo writes curly quotes and dashes as names. Some apps would show those. */ -}}
+  {{- range $name, $character := dict "ldquo" "“" "rdquo" "”" "lsquo" "‘" "rsquo" "’" "hellip" "…" "ndash" "–" "mdash" "—" "laquo" "«" "raquo" "»" -}}
+    {{- $out = replace $out (printf "&%s;" $name) $character -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

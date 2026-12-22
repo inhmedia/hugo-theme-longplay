@@ -1,0 +1,15 @@
+{{- /* The text of a transcript without tags, with entities decoded once and one space
+between words. Lines, and the \x1e between cues, stay where they are.
+
+  partial "transcript/clean.html" $words */ -}}
+{{- $text := replaceRE `(?i)<(?:[/a-z][^>\n\x1e]*|(?:\d+:)?\d{1,2}:\d{2}[.,]\d{1,3})>` "" . -}}
+{{- if in $text "&" -}}
+  {{- /* The & itself comes last, so that &amp;lt; is &lt; and not <. */ -}}
+  {{- $text = replaceRE `(?i)&(?:amp|#0*38|#x0*26);` "\x1a" $text -}}
+  {{- range uniq (findRE `(?i)&(?:lt|gt|quot|apos|nbsp|lrm|rlm|#\d+|#x[\da-f]+);` $text) -}}
+    {{- $text = replace $text . (cond (in (slice "&lrm;" "&rlm;") (lower .)) "" (htmlUnescape (lower .))) -}}
+  {{- end -}}
+  {{- $text = replace $text "\x1a" "&" -}}
+{{- end -}}
+{{- $text = replaceRE `[ \t\f\v\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]+` " " $text -}}
+{{- return trim (replaceRE ` ?([\n\x1e]) ?` "$1" $text) " " -}}

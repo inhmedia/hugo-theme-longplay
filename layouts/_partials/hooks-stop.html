@@ -1,0 +1,12 @@
+{{- /* The stop for check-hooks.html, said once: for the whole site when the home page
+isn't printed with the theme's Markdown templates, and otherwise for a page that
+isn't.
+
+  partialCached "hooks-stop.html" (dict "missing" $missing "page" $page) "html" "page" */ -}}
+{{- range .missing -}}
+  {{- if $.page -}}
+    {{- errorf "Longplay: %s: the theme's template for Markdown %s isn't the one in use for this page, so the original photos can be published, with the place they were taken in them. A site's own is a render-%s file in a _markup folder in layouts/. Remove it, or start it from the theme's. Then delete public/, or the folder you build the site into, before you build again." (partial "file-name.html" $.page) .words .hook -}}
+  {{- else -}}
+    {{- errorf "Longplay: the theme's template for Markdown %s isn't the one in use, so the original photos can be published, with the place they were taken in them. Hugo's own is in use when hugo.toml has useEmbedded = \"always\" under markup.goldmark.renderHooks.%s, and a site's own is a render-%s file in a _markup folder in layouts/. Remove that setting or file, or start your file from the theme's. Then delete public/, or the folder you build the site into, before you build again." .words .hook .hook -}}
+  {{- end -}}
+{{- end -}}

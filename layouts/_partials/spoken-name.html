@@ -1,0 +1,7 @@
+{{- /* An episode as part of a sentence: "Play episode 48". Its title when it has no number. */ -}}
+{{- $out := printf "“%s”" .title -}}
+{{- if and (eq .type "full") (isset . "number") -}}
+  {{- $label := partial "label.html" . -}}
+  {{- $out = printf "%s%s" (lower (substr $label 0 1)) (substr $label 1) -}}
+{{- end -}}
+{{- return $out -}}

@@ -1,0 +1,17 @@
+{{- /* An address from the settings, ready for a link. A path from the site's root
+gets the folder the site is in, unless it has it already. Mail and phone links are
+kept. An address that runs a script returns "", with a warning.
+
+  partial "href.html" "/about/" */ -}}
+{{- $url := strings.TrimSpace (partial "text.html" .) -}}
+{{- $out := $url -}}
+{{- if not (partial "link-allowed.html" $url) -}}
+  {{- warnf "Longplay: the link %q was left out: it isn't an address a page should link to." $url -}}
+  {{- $out = "" -}}
+{{- else if findRE `^[^/?#]*:` $url 1 -}}
+  {{- $out = $url | safeURL -}}
+{{- else if and $url (not (findRE `^(#|//)` $url 1)) (not (hasPrefix $url (relURL ""))) -}}
+  {{- $out = relURL (strings.TrimPrefix "/" $url) -}}
+{{- end -}}
+{{- /* Checked above. Without safeURL, Go would take "#t=0:40" for an address that runs a script. */ -}}
+{{- return ($out | safeURL) -}}

@@ -1,0 +1,9 @@
+{{- /* What baseof.html checks for each page, for every page, when a site's own
+baseof.html takes the place of the theme's: the templates for Markdown pictures and
+links, and what the page's content prints (photos/check-printed.html).
+
+  partialCached "photos/check-all.html" . "all" */ -}}
+{{- range site.Pages -}}
+  {{- partial "check-hooks.html" (dict "page" . "format" "html") -}}
+  {{- partialCached "photos/check-printed.html" . "printed" .Path -}}
+{{- end -}}

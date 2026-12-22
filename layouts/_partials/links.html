@@ -1,0 +1,38 @@
+{{- /* A list of links from the settings, and the entries of one of Hugo's own menus
+after them. A link without its label or address is left out, with a warning.
+
+  partial "links.html" (dict "setting" "footer" "menu" "footer") */ -}}
+{{- $given := slice -}}
+{{- $list := index site.Params .setting -}}
+{{- if reflect.IsMap $list }}{{ $list = slice $list }}{{ end -}}
+{{- if reflect.IsSlice $list -}}
+  {{- range $i, $link := $list -}}
+    {{- $link = cond (reflect.IsMap $link) $link dict -}}
+    {{- $given = $given | append (dict "label" (partial "text.html" $link.label) "href" (partial "text.html" $link.href) "where" (printf "params.%s, number %d" $.setting (add $i 1))) -}}
+  {{- end -}}
+{{- else if $list -}}
+  {{- warnf "Longplay: in hugo.toml, params.%s: write each link as [[params.%s]] with a label and an href." .setting .setting -}}
+{{- end -}}
+{{- with .menu -}}
+  {{- range $i, $entry := index site.Menus . -}}
+    {{- $given = $given | append (dict "label" (partial "text.html" .Name) "href" (partial "text.html" .URL) "where" (printf "menus.%s, number %d" $.menu (add $i 1))) -}}
+    {{- with .Children }}{{ warnf "Longplay: in hugo.toml, menus.%s: the links under %q are left out. The theme's menus have one level." $.menu $entry.Name }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- $out := slice -}}
+{{- range $given -}}
+  {{- if not .label -}}
+    {{- warnf "Longplay: in hugo.toml, %s: the label is missing. That link is left out." .where -}}
+  {{- else if not .href -}}
+    {{- warnf "Longplay: in hugo.toml, %s: %q has no address, or the page it goes to isn't there. That link is left out. If the page is a draft, remove \"draft = true\" from it." .where .label -}}
+  {{- else -}}
+    {{- $link := . -}}
+    {{- with partial "href.html" .href -}}
+      {{- $out = $out | append (dict "label" $link.label "href" .) -}}
+      {{- if not (partial "leads-somewhere.html" .) -}}
+        {{- warnf "Longplay: in hugo.toml, %s: %q goes to %s, and there's no page there. If the page is a draft, remove \"draft = true\" from it." $link.where $link.label . -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

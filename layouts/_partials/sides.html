@@ -1,0 +1,18 @@
+{{- /* The chapters as the sides of a record: one list for fewer than four, otherwise
+two, split where the running time is closest to half.
+
+  partial "sides.html" (dict "chapters" $chapters "duration" 134) */ -}}
+{{- $chapters := .chapters -}}
+{{- $out := slice -}}
+{{- if lt (len $chapters) 4 -}}
+  {{- with $chapters }}{{ $out = slice . }}{{ end -}}
+{{- else -}}
+  {{- $half := div .duration 2.0 -}}
+  {{- $turn := 1 }}{{ $nearest := math.Abs (sub (index $chapters 1).at $half) -}}
+  {{- range $i, $chapter := $chapters -}}
+    {{- $away := math.Abs (sub .at $half) -}}
+    {{- if and (gt $i 1) (lt $away $nearest) }}{{ $turn = $i }}{{ $nearest = $away }}{{ end -}}
+  {{- end -}}
+  {{- $out = slice (first $turn $chapters) (after $turn $chapters) -}}
+{{- end -}}
+{{- return $out -}}

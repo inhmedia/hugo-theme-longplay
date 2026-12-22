@@ -1,0 +1,18 @@
+{{- /* A page from content/. The ones in content/episodes/ are episodes. */ -}}
+{{- define "main" }}
+{{- $episode := dict "complete" false }}
+{{- if eq .Section "episodes" }}{{ $episode = partialCached "episode.html" . .Path }}{{ end }}
+{{- if $episode.complete }}
+{{ partial "episode-page.html" $episode }}
+{{- else }}
+<div class="crate">
+  <div class="wrap split">
+    <h1 class="split__title">{{ partial "text.html" .Params.heading | default (partial "page-title.html" .) }}</h1>
+    <div class="prose">{{ .Content }}</div>
+  </div>
+</div>
+{{- if partial "switch.html" .Params.hosts }}
+{{ partial "follow.html" (dict "full" true) }}
+{{- end }}
+{{- end }}
+{{- end }}

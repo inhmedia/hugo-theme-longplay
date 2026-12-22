@@ -1,0 +1,12 @@
+# Theme metadata for themes.gohugo.io.
+name = "Longplay"
+license = "MIT"
+description = "A podcast theme: a player with chapters, a record that shows them, transcripts you can click, and a feed for every podcast app."
+homepage = "https://pixelraider.com/themes/longplay/"
+tags = ["podcast", "audio", "episodes", "transcripts", "responsive", "accessible", "seo"]
+features = ["podcast feed", "audio player", "chapters", "transcripts from WebVTT files", "seasons", "guests", "standalone pages", "sitemap", "llms.txt", "JSON-LD", "Open Graph"]
+min_version = "0.147.6"
+
+[author]
+  name = "PixelRaider"
+  homepage = "https://pixelraider.com/"

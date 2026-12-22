@@ -1,0 +1,11 @@
+{{- /* The site's content folder, from the project's folder, for messages: "content",
+or the one contentDir sets, as the site's own pages show it. */ -}}
+{{- $out := "content" -}}
+{{- $project := printf "%s/" (strings.TrimSuffix "/" (replace hugo.WorkingDir "\\" "/")) -}}
+{{- range partialCached "content-folders.html" "" -}}
+  {{- if hasPrefix (printf "%s/" .) $project -}}
+    {{- with strings.TrimPrefix $project . }}{{ $out = . }}{{ end -}}
+    {{- break -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

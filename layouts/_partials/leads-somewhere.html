@@ -1,0 +1,12 @@
+{{- /* Whether an address on this site has a page. A file, such as /podcast.xml, and
+an address on another site always count.
+
+  partial "leads-somewhere.html" "/about/" */ -}}
+{{- $url := string . -}}
+{{- $path := replaceRE `[?#].*$` "" $url -}}
+{{- $out := true -}}
+{{- if and (hasPrefix $path "/") (not (hasPrefix $path "//")) (not (findRE `\.[a-zA-Z0-9]+$` $path 1)) -}}
+  {{- $path = printf "%s/" (strings.TrimSuffix "/" $path) -}}
+  {{- $out = or (in (partialCached "addresses.html" "") $path) (fileExists (path.Join "static" (strings.TrimPrefix (relURL "") $path) "index.html")) -}}
+{{- end -}}
+{{- return $out -}}

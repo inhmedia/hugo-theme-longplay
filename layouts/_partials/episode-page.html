@@ -1,0 +1,72 @@
+{{- /* An episode: the player, show notes, guests, the full transcript, and the episodes
+on either side.
+
+  partial "episode-page.html" $episode */ -}}
+{{- $episode := . -}}
+{{- $episodes := partialCached "episodes.html" "" -}}
+{{- $lines := partialCached "transcript.html" . .page.Path -}}
+{{- with partial "chapters-file.html" . }}{{ .Publish }}{{ end -}}
+{{ partial "episode-head.html" (dict "episode" . "own" true) }}
+{{- if or .hasNotes .guests }}
+<div class="crate">
+  <div class="wrap split">
+    {{- if .hasNotes }}
+    <h2 class="split__title" id="notes">Show notes</h2>
+    <div class="prose">{{ .page.Content }}</div>
+    {{- end }}
+    {{- with .guests }}
+    <div class="guests">
+      <h2>{{ cond (gt (len .) 1) "Guests" "Guest" }}</h2>
+      {{- range . }}
+      <div>
+        <h3>{{ if .url }}<a href="{{ .url }}">{{ .name }}</a>{{ else }}{{ .name }}{{ end }}</h3>
+        {{- with .role }}
+        <p>{{ strings.FirstUpper . }}</p>
+        {{- end }}
+      </div>
+      {{- end }}
+    </div>
+    {{- end }}
+  </div>
+</div>
+{{- end }}
+{{- if $lines }}
+<section class="script script--full wrap" id="transcript" aria-labelledby="sc-title">
+  <div class="script__intro">
+    <h2 id="sc-title">Transcript</h2>
+    <p>Click a line to hear it from there. <span class="script__pause">Click it again to pause.</span></p>
+    <a href="{{ partial "href.html" .transcript }}" download>Download the transcript</a>
+    <div class="script__player">
+      {{ partial "controls.html" (dict "episode" . "live" false) }}
+    </div>
+  </div>
+  <div>
+    {{- range partial "transcript/by-chapter.html" (dict "lines" $lines "chapters" .chapters) }}
+    {{- with .title }}
+    <h3 class="script__chapter">{{ . }}</h3>
+    {{- end }}
+    {{- partial "lines.html" (dict "lines" .turns "audio" $episode.audio.src) }}
+    {{- end }}
+  </div>
+</section>
+{{- end }}
+{{- $next := false }}{{ $around := slice }}
+{{- range $i, $other := $episodes }}
+  {{- if eq .page.Path $episode.page.Path }}
+    {{- if $i }}{{ $next = index $episodes (sub $i 1) }}{{ $around = $around | append $next }}{{ end }}
+    {{- with index $episodes (add $i 1) }}{{ $around = $around | append . }}{{ end }}
+    {{- break }}
+  {{- end }}
+{{- end }}
+{{- with $around }}
+<section class="crate" aria-labelledby="around-title">
+  <div class="wrap">
+    <div class="crate__head">
+      <h2 id="around-title">{{ if gt (len .) 1 }}Next and previous episodes{{ else if $next }}Next episode{{ else }}Previous episode{{ end }}</h2>
+      <a href="{{ relURL "episodes/" }}">All {{ len $episodes }} episodes</a>
+    </div>
+    {{ partial "episode-list.html" (dict "episodes" . "level" 3) }}
+  </div>
+</section>
+{{- end }}
+{{ partial "follow.html" (dict "full" false) }}

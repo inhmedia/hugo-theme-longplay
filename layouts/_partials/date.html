@@ -1,0 +1,26 @@
+{{- /* An episode's date the way the show's language writes it: "December 17" with
+en-US, "17 December" with en-GB. The month comes from Hugo's language. The year is
+added when it isn't this year, or when "year" is set. "short" shortens the month.
+
+  partial "date.html" (dict "date" $episode.date "short" true "year" false) */ -}}
+{{- $settings := partialCached "settings.html" . -}}
+{{- $zone := (time.AsTime "2026-01-01").Location -}}
+{{- $date := .date.In $zone -}}
+{{- $year := or .year (ne $date.Year (now.In $zone).Year) -}}
+{{- $month := time.Format (cond (eq .short true) "Jan" "January") $date -}}
+{{- $english := hasPrefix site.Language.Lang "en" -}}
+{{- $american := findRE `(?i)^en(-(AS|BI|CA|GU|MH|MP|PH|PR|UM|US|VI))?$` $settings.locale 1 -}}
+{{- if and $english (not $american) (eq $month "Sep") }}{{ $month = "Sept" }}{{ end -}}
+{{- $out := "" -}}
+{{- if or $settings.dayFirst (and $english (not $american)) -}}
+  {{- $out = printf "%d %s" $date.Day $month -}}
+  {{- if $year }}{{ $out = printf "%s %d" $out $date.Year }}{{ end -}}
+{{- else -}}
+  {{- $out = time.Format ":date_long" $date -}}
+  {{- if .short -}}
+    {{- $medium := time.Format ":date_medium" $date -}}
+    {{- $out = cond (in $medium $month) $medium (replace $out (time.Format "January" $date) $month) -}}
+  {{- end -}}
+  {{- if not $year }}{{ $out = replaceRE `^\d{4}[.年년]? ?|,? (?:del? )?\d{4}(?: [гр]\.)?$` "" $out }}{{ end -}}
+{{- end -}}
+{{- return $out -}}

@@ -1,0 +1,8 @@
+{{- /* A link in Markdown. Without an address, only its words are printed. The probe is
+for _partials/check-hooks.html. A copy of page-link.html in the site's layouts/ that
+gives an original's address stops the build. */ -}}
+{{- if eq .Destination "longplay:probe" }}longplay:link{{ else -}}
+{{- $url := partial "page-link.html" (dict "page" .PageInner "address" .Destination) -}}
+{{- partial "photos/printed-by.html" (dict "page" .PageInner "text" $url "partial" "page-link.html") -}}
+{{- if $url }}<a href="{{ $url }}"{{ with .Title }} title="{{ . }}"{{ end }}>{{ .Text }}</a>{{ else }}{{ .Text }}{{ end -}}
+{{- end -}}

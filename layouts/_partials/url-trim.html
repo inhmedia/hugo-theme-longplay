@@ -1,0 +1,6 @@
+{{- /* An address as a browser reads it before anything else: without tabs and line
+breaks, and without spaces and control characters at either end, as new URL() does in
+the Astro version.
+
+  partial "url-trim.html" " https://cdn.example/48.mp3 " */ -}}
+{{- return replaceRE `^[\x00-\x20]+|[\x00-\x20]+$` "" (replaceRE `[\t\n\r]` "" .) -}}

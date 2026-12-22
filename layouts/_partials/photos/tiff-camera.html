@@ -1,0 +1,19 @@
+{{- /* Whether the TIFF part that starts at `t` names the camera or the place: Make,
+Model, a serial number or the maker's notes in the first directory or the Exif one,
+or any field but the version in the GPS one. Offsets count from `t`, so a directory
+at the end of the file, where macOS Preview and sips put it, is read too.
+
+  partial "photos/tiff-camera.html" (dict "text" $bytes "t" 0) */ -}}
+{{- $text := .text }}{{ $t := .t -}}
+{{- $out := false -}}
+{{- if le (add $t 8) (len $text) -}}
+  {{- $little := eq (int (index $text $t)) 73 -}}
+  {{- $first := partial "photos/tiff-fields.html" (dict "text" $text "t" $t "little" $little "offset" (partial "photos/tiff-number.html" (dict "text" $text "at" (add $t 4) "size" 4 "little" $little))) -}}
+  {{- $exif := partial "photos/tiff-fields.html" (dict "text" $text "t" $t "little" $little "offset" $first.exif) -}}
+  {{- /* Make, Model, BodySerialNumber, LensSerialNumber, CameraSerialNumber, MakerNote */ -}}
+  {{- $camera := slice 271 272 42033 42037 50735 37500 -}}
+  {{- range $first.tags }}{{ if in $camera . }}{{ $out = true }}{{ end }}{{ end -}}
+  {{- range $exif.tags }}{{ if in $camera . }}{{ $out = true }}{{ end }}{{ end -}}
+  {{- range (partial "photos/tiff-fields.html" (dict "text" $text "t" $t "little" $little "offset" $first.gps)).tags }}{{ if ne . 0 }}{{ $out = true }}{{ end }}{{ end -}}
+{{- end -}}
+{{- return $out -}}

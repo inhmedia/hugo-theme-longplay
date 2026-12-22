@@ -1,0 +1,38 @@
+{{- /* An episode's audio file: `src` for the page, `url` in full, its size in `bytes`,
+its `type`, and what to call it, `format`. `remote` is whether it's on another server.
+Returns `audio`, false when it can't be used, and `stops` and `warnings`.
+
+  partial "episode/audio.html" .Params */ -}}
+{{- $audio := false }}{{ $stops := slice }}{{ $warnings := slice -}}
+{{- $address := partial "text.html" .audio -}}
+{{- $remote := gt (len (findRE `(?i)^https?://` $address 1)) 0 -}}
+{{- $bytes := partial "whole.html" (dict "value" .audiobytes "min" 1) -}}
+{{- if and (partial "text.html" .audiobytes) (not $bytes.ok) -}}
+  {{- $stops = $stops | append (printf "audioBytes: %q isn't a size. Write the size of the file in bytes, a whole number." (partial "text.html" .audiobytes)) -}}
+{{- end -}}
+{{- $type := partial "text.html" .audiotype | default (partial "audio-type.html" $address) -}}
+{{- $size := $bytes.number -}}
+{{- if not (or $remote (hasPrefix $address "/")) -}}
+  {{- $stops = $stops | append "audio: Start the path with a slash, such as /audio/48.mp3." -}}
+{{- else if not $type -}}
+  {{- $stops = $stops | append (printf "the name of its audio file, %s, doesn't say what type it is. Add audioType, such as audio/mpeg." $address) -}}
+{{- else if $remote -}}
+  {{- if not (partial "text.html" .audiobytes) }}{{ $stops = $stops | append "audioBytes: The audio is on another server, so add audioBytes, the size of the file in bytes. Podcast apps need it." }}{{ end -}}
+{{- else -}}
+  {{- $there := false -}}
+  {{- with try (os.Stat (path.Join "static" $address)) -}}
+    {{- with .Value }}{{ if not .IsDir }}{{ $size = .Size }}{{ $there = true }}{{ end }}{{ end -}}
+  {{- end -}}
+  {{- if and (not $there) $size -}}
+    {{- $warnings = $warnings | append (printf "its audio file, static%s, doesn't exist. The feed has the size from audioBytes." $address) -}}
+  {{- else if not $there -}}
+    {{- $stops = $stops | append (printf "its audio file, static%s, doesn't exist." $address) -}}
+  {{- end -}}
+{{- end -}}
+{{- if not $stops -}}
+  {{- $src := $address }}{{ $url := "" -}}
+  {{- /* A space at the end would be printed as %20, which names another file. */ -}}
+  {{- if $remote }}{{ $src = partial "url-trim.html" $address }}{{ $url = partial "remote-url.html" $address }}{{ else }}{{ $src = partial "href.html" $address }}{{ $url = partial "absolute.html" $address }}{{ end -}}
+  {{- $audio = dict "src" $src "url" $url "bytes" $size "type" $type "format" (partial "audio-format.html" $type) "remote" $remote -}}
+{{- end -}}
+{{- return dict "audio" $audio "stops" $stops "warnings" $warnings -}}

@@ -1,0 +1,19 @@
+{{- /* Automatic captions without the lines that repeat, where a cue opens with the last
+line of the one before. Two people can both say "No.", so a file only scrolls when a
+cue of two lines or more does that.
+
+  partial "transcript/scrolled.html" $words */ -}}
+{{- $clean := split (partial "transcript/clean.html" .) "\x1e" -}}
+{{- $shown := "" }}{{ $scrolls := false }}{{ $once := slice -}}
+{{- range $i, $cue := split . "\x1e" -}}
+  {{- $lines := split (index $clean $i) "\n" -}}
+  {{- $first := index $lines 0 -}}
+  {{- $again := and $first (eq $first $shown) -}}
+  {{- range $lines }}{{ with . }}{{ $shown = . }}{{ end }}{{ end -}}
+  {{- if $again -}}
+    {{- if in $cue "\n" }}{{ $scrolls = true }}{{ end -}}
+    {{- $cue = replaceRE `^[^\n]*\n?` "" $cue -}}
+  {{- end -}}
+  {{- $once = $once | append $cue -}}
+{{- end -}}
+{{- return cond $scrolls (delimit $once "\x1e") . -}}

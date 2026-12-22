@@ -1,0 +1,14 @@
+{{- /* Stops the build when a partial printed the address of an original photo
+(photos/printed.html). "partial" names it, for a copy of one of the theme's
+partials in the site's layouts/; without it, the page's content had the address,
+from a shortcode or template of the site's own. Each photo is named once for each
+page.
+
+  partial "photos/printed-by.html" (dict "page" . "text" $html "partial" "picture.html") */ -}}
+{{- with partial "photos/printed.html" .text -}}
+  {{- $file := partial "file-name.html" $.page -}}
+  {{- range . -}}
+    {{- partial "photos/reported.html" .at -}}
+    {{- partialCached "photos/printed-stop.html" (dict "file" $file "name" .name "partial" ($.partial | default "")) $file .at -}}
+  {{- end -}}
+{{- end -}}

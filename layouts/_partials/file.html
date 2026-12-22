@@ -1,0 +1,33 @@
+{{- /* A file beside a page or in assets/, or false when there's none. "address" is
+written from the page's folder, or from assets/ when it starts with a slash.
+
+  partial "file.html" (dict "page" . "address" "kitchen.jpg") */ -}}
+{{- $page := .page -}}
+{{- $names := slice (strings.TrimSpace .address) -}}
+{{- /* Markdown writes "caf%C3%A9%201.jpg" for "café 1.jpg". */ -}}
+{{- with try (urls.Parse (index $names 0)) }}{{ with .Value }}{{ $names = uniq ($names | append .Path) }}{{ end }}{{ end -}}
+{{- $out := false -}}
+{{- range $name := $names -}}
+  {{- /* "/", "./", "../" and "/covers/" are folders, and resources.Get finds a folder in assets/ too. */ -}}
+  {{- if and $name (not $out) (not (hasSuffix $name "/")) (not (in (slice "." "..") (path.Base $name))) -}}
+    {{- if not (hasPrefix $name "/") -}}
+      {{- $clean := path.Clean $name -}}
+      {{- with $page.Resources.Get $clean }}{{ $out = . }}{{ end -}}
+      {{- if and (not $out) $page.File -}}
+        {{- /* Hugo keeps the files beside about.md with the folder's own page. */ -}}
+        {{- $whole := path.Join "/" (replace $page.File.Dir "\\" "/") $clean -}}
+        {{- range $page.Ancestors -}}
+          {{- if not $out }}{{ with .Resources.Get (strings.TrimPrefix "/" (strings.TrimPrefix .Path $whole)) }}{{ $out = . }}{{ end }}{{ end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if not $out -}}
+      {{- with resources.Get $name -}}
+        {{- $folder := false -}}
+        {{- with try (os.Stat (path.Join "assets" $name)) }}{{ with .Value }}{{ $folder = .IsDir }}{{ end }}{{ end -}}
+        {{- if not $folder }}{{ $out = . }}{{ end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

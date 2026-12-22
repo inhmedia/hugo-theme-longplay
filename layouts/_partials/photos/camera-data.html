@@ -1,0 +1,79 @@
+{{- /* What a picture's file has that it mustn't take to the built site: "camera" for
+the place it was taken or the camera's make, model or serial number; "packed" for
+metadata packed so that it can't be read here (PNG raw profiles, compressed XMP,
+JPEG XL's compressed boxes, and a compressed drawing, .svgz); and in an SVG, "inside"
+or "unreadable" for a picture kept inside it (photos/inside.html). "" for none of
+these. A copyright, the creator's name and the software may stay. Only the parts of
+the file that can hold metadata are searched (photos/regions.html). The Astro
+version has the same rules, in src/lib/camera-data.ts.
+
+  partial "photos/camera-data.html" (dict "name" "me.jpg" "bytes" $bytes) */ -}}
+{{- $text := .bytes -}}
+{{- $out := "" -}}
+{{- $drawing := findRE `(?i)\.svgz?$` .name 1 -}}
+{{- /* A camera's raw file always has them. A compressed drawing can't be read here. */ -}}
+{{- if findRE (printf `(?i)\.(%s)$` (partialCached "photos/raw-endings.html" "")) .name 1 }}{{ $out = "camera" }}{{ end -}}
+{{- if and $drawing (or (findRE `(?i)\.svgz$` .name 1) (hasPrefix $text "\x1f\x8b")) }}{{ $out = "packed" }}{{ end -}}
+{{- $regions := dict "pieces" slice "records" slice -}}
+{{- if not $out -}}
+  {{- $regions = partial "photos/regions.html" $text -}}
+  {{- range slice "Raw profile type" "iTXtXML:com.adobe.xmp\x00\x01" "zTXtXML:com.adobe.xmp" "brobExif" "brobxml " -}}
+    {{- if partial "photos/find.html" (dict "pieces" $regions.pieces "mark" .) }}{{ $out = "packed" }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* EXIF: after "Exif" in a JPEG, HEIC, AVIF or JPEG XL, after "eXIf" in a PNG and
+"EXIF" in a WebP, and a TIFF file itself. The TIFF part starts there, or 2 or 4
+bytes on. */ -}}
+{{- if not $out -}}
+  {{- $starts := slice 0 -}}
+  {{- range $mark := slice "Exif" "eXIf" "EXIF" -}}
+    {{- range partial "photos/find.html" (dict "pieces" $regions.pieces "mark" $mark) -}}
+      {{- $at := add .at (len $mark) -}}
+      {{- $starts = $starts | append $at (add $at 2) (add $at 4) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- range $t := $starts -}}
+    {{- if and (not $out) (le (add $t 8) (len $text)) -}}
+      {{- $head := printf "%d,%d,%d,%d" (int (index $text $t)) (int (index $text (add $t 1))) (int (index $text (add $t 2))) (int (index $text (add $t 3))) -}}
+      {{- if in (slice "73,73,42,0" "77,77,0,42") $head -}}
+        {{- if partial "photos/tiff-camera.html" (dict "text" $text "t" $t) }}{{ $out = "camera" }}{{ end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* XMP is text, up to its end or the next XMP. A part that runs to the end of a
+JPEG's head goes on in the file. The head starts the file, so its copies of the mark
+are the file's first ones. */ -}}
+{{- if not $out -}}
+  {{- range partial "photos/find.html" (dict "pieces" $regions.pieces "mark" "<rdf:RDF") -}}
+    {{- $part := .part -}}
+    {{- if and .open (not (strings.Contains $part "</rdf:RDF>")) }}{{ $part = index (split $text "<rdf:RDF") .copy }}{{ end -}}
+    {{- if findRE `(?:exif:GPS(?:Latitude|Longitude|Altitude|DestLatitude|DestLongitude|AreaInformation)|tiff:(?:Make|Model)|aux:(?:SerialNumber|LensSerialNumber)|exifEX:(?:BodySerialNumber|LensSerialNumber)|photoshop:(?:City|State|Country)|Iptc4xmpCore:(?:Location|CountryCode)|Iptc4xmpExt:Location(?:Created|Shown))[ \t\r\n=>/]` (index (split $part "</rdf:RDF>") 0) 1 }}{{ $out = "camera" }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* IPTC, in the part Photoshop names 8BIM 0404: a name padded to an even length,
+then the size in 4 bytes. It ends there, or at the next such part. A TIFF also
+has IPTC in a field of its own. */ -}}
+{{- if not $out -}}
+  {{- range partial "photos/find.html" (dict "pieces" $regions.pieces "mark" "8BIM\x04\x04") -}}
+    {{- $part := .part -}}
+    {{- if .open }}{{ $part = index (split $text "8BIM\x04\x04") .copy }}{{ end -}}
+    {{- $size := len $part -}}
+    {{- if gt $size 0 -}}
+      {{- $at := add (int (index $part 0)) 1 }}{{ if not (modBool $at 2) }}{{ $at = add $at 1 }}{{ end -}}
+      {{- if le (add $at 4) $size -}}
+        {{- $end := add $at 4 (partial "photos/tiff-number.html" (dict "text" $part "at" $at "size" 4 "little" false)) -}}
+        {{- if gt $end $size }}{{ $end = $size }}{{ end -}}
+        {{- if partial "photos/iptc-place.html" (dict "text" $part "at" (add $at 4) "end" $end) }}{{ $out = "camera" }}{{ end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- range $regions.records -}}
+    {{- if partial "photos/iptc-place.html" (dict "text" $text "at" .from "end" .to) }}{{ $out = "camera" }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- if and (not $out) $drawing }}{{ $out = partial "photos/inside.html" $text }}{{ end -}}
+{{- return $out -}}

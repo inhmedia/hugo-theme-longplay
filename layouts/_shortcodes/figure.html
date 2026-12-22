@@ -1,0 +1,34 @@
+{{- /* A picture with a caption, in place of Hugo's own shortcode, which publishes the
+original file.
+
+  {{< figure src="buoy.jpg" alt="A buoy" caption="The first red one" attr="Ansel Pryce" >}}
+
+title goes above the caption, and attr after it, with attrlink as its link. link makes
+the picture a link. */ -}}
+{{- $page := .Page -}}
+{{- $where := partial "file-name.html" $page -}}
+{{- $src := .Get "src" | default (cond .IsNamedParams "" (.Get 0)) -}}
+{{- $picture := "" -}}
+{{- if $src -}}
+  {{- $picture = partial "picture.html" (dict "page" $page "src" $src "alt" (.Get "alt" | default "") "title" "") | strings.TrimSpace -}}
+  {{- partial "photos/printed-by.html" (dict "page" $page "text" $picture "partial" "picture.html") -}}
+{{- else -}}
+  {{- warnf "Longplay: %s: a figure has no src, so it's left out." $where -}}
+{{- end -}}
+{{- with $picture -}}
+<figure{{ with $.Get "class" }} class="{{ . }}"{{ end }}>
+  {{- $link := "" }}{{ with $.Get "link" }}{{ $link = partial "page-link.html" (dict "page" $page "address" .) }}{{ partial "photos/printed-by.html" (dict "page" $page "text" $link "partial" "page-link.html") }}{{ end -}}
+  {{- with $link }}<a href="{{ . }}"{{ with $.Get "target" }} target="{{ . }}"{{ end }}{{ with $.Get "rel" }} rel="{{ . }}"{{ end }}>{{ end -}}
+  {{- . | safeHTML -}}
+  {{- with $link }}</a>{{ end -}}
+  {{- $credit := $.Get "attr" | default "" -}}
+  {{- $url := "" }}{{ with $.Get "attrlink" }}{{ $url = partial "page-link.html" (dict "page" $page "address" .) }}{{ partial "photos/printed-by.html" (dict "page" $page "text" $url "partial" "page-link.html") }}{{ end -}}
+  {{- if or ($.Get "title") ($.Get "caption") $credit -}}
+  <figcaption>
+    {{- with $.Get "title" }}<strong>{{ . | $page.RenderString }}</strong> {{ end -}}
+    {{- with $.Get "caption" }}{{ . | $page.RenderString }} {{ end -}}
+    {{- with $credit }}{{ if $url }}<a href="{{ $url }}">{{ . | $page.RenderString }}</a>{{ else }}{{ . | $page.RenderString }}{{ end }}{{ end -}}
+  </figcaption>
+  {{- end -}}
+</figure>
+{{- end -}}

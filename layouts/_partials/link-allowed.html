@@ -1,0 +1,9 @@
+{{- /* Whether a page may link to an address: one with a scheme of its own, other than
+javascript:, vbscript: or data:, or one without a scheme.
+
+  partial "link-allowed.html" "https://example.com/" */ -}}
+{{- $out := true -}}
+{{- if findRE `^[^/?#]*:` . 1 -}}
+  {{- $out = and (findRE `^[a-zA-Z][a-zA-Z0-9+.-]*:` . 1) (not (findRE `(?i)^(javascript|vbscript|data):` . 1)) -}}
+{{- end -}}
+{{- return (not (not $out)) -}}

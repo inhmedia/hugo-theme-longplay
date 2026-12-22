@@ -1,0 +1,14 @@
+{{- /* An episode's own cover, ready to resize. Returns `cover`, false when there's none
+or it can't be used, and `warnings`.
+
+  partial "episode/cover.html" . */ -}}
+{{- $cover := false }}{{ $warnings := slice -}}
+{{- with partial "text.html" .Params.cover -}}
+  {{- with partial "file.html" (dict "page" $ "address" .) -}}
+    {{- with partial "photos/open.html" . }}{{ $cover = . }}{{ end -}}
+    {{- if not $cover }}{{ $warnings = $warnings | append (printf "cover: Hugo can't read the picture %q, so the show artwork is used. Save it as a JPG or PNG." (partial "text.html" $.Params.cover)) }}{{ end -}}
+  {{- else -}}
+    {{- $warnings = $warnings | append (printf "cover: there's no picture %q in assets/ or beside the episode, so the show artwork is used. A file in assets/ starts with a slash, such as /covers/48.png." .) -}}
+  {{- end -}}
+{{- end -}}
+{{- return dict "cover" $cover "warnings" $warnings -}}

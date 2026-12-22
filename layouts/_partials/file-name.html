@@ -1,0 +1,8 @@
+{{- /* The file a page comes from, from the project's folder, for messages. */ -}}
+{{- $out := .Path -}}
+{{- with .File -}}
+  {{- $file := replace .Filename "\\" "/" -}}
+  {{- $project := printf "%s/" (strings.TrimSuffix "/" (replace hugo.WorkingDir "\\" "/")) -}}
+  {{- $out = cond (hasPrefix $file $project) (strings.TrimPrefix $project $file) (printf "content/%s" (replace .Path "\\" "/")) -}}
+{{- end -}}
+{{- return $out -}}

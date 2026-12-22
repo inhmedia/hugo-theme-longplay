@@ -1,0 +1,8 @@
+{{- /* Stops the build when Hugo would publish an original photo beside a page. Runs
+once for the whole site.
+
+  partialCached "photos/check.html" . */ -}}
+{{- range site.Pages }}{{ partial "photos/check-page.html" . }}{{ end -}}
+{{- /* A page with "list: never" in its front matter isn't in site.Pages, but the files
+beside it are published all the same. */ -}}
+{{- partial "photos/check-folder.html" "" -}}

@@ -1,0 +1,23 @@
+{{- /* The checks that run once for each build: the files beside pages, the folders
+Hugo publishes as they are, and the folder the build writes into. baseof.html runs
+them, and photos/later.html runs them from the feed, llms.txt, robots.txt and the
+sitemap, for a site whose own baseof.html takes the place of the theme's. Each calls
+them first, so partialCached runs them before any page's content, and gives the
+others what it gave the first. photos/reported.html keeps a file from being named
+twice.
+
+  partialCached "photos/checks.html" . "checks" */ -}}
+{{- partial "photos/check.html" . -}}
+{{- $static := partialCached "photos/static-folders.html" "" "static" -}}
+{{- $said := slice -}}
+{{- range $static.outside -}}
+  {{- if not (in $said .folder) -}}
+    {{- $said = $said | append .folder -}}
+    {{- errorf "Longplay: %s: the settings give Hugo this folder for static files, which Hugo publishes as they are. The folder is outside the site's folder, so the theme can't check it for photos with the place or the camera in them. Move it into the site's folder. Then delete public/, or the folder you build the site into, before you build again." .folder -}}
+  {{- end -}}
+{{- end -}}
+{{- range $static.places -}}
+  {{- partial "photos/check-static.html" (dict "root" .folder "folder" .folder "at" .at) -}}
+{{- end -}}
+{{- $publish := (partialCached "photos/settings.html" "" "settings").publishdir | default "public" -}}
+{{- partial "photos/check-built.html" (dict "root" (strings.TrimSuffix "/" (strings.TrimPrefix "./" $publish)) "folder" $publish) -}}

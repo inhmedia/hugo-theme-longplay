@@ -1,0 +1,60 @@
+{{- /* Hugo doesn't empty the folder it builds into, so a photo that an earlier build
+put there goes out with the next one: after a stop, or from a template or shortcode
+of the site's own that publishes an original. This stops the build for each file in
+that folder, as the settings name it or else public/, that photos/camera-file.html
+finds something in. The theme's own copies, whose names have _hu_ in them, are
+passed over, and so are the files of the folders photos/static-folders.html lists,
+which photos/check-static.html reads, the place a folder from outside the project is
+mounted at, which photos/checks.html stops for, and what a theme or module the theme
+can't read puts there. A folder given with --destination can't be seen.
+
+  partial "photos/check-built.html" (dict "root" "public" "folder" "public") */ -}}
+{{- $root := .root }}{{ $folder := .folder -}}
+{{- if lt (len (split $folder "/")) (add (len (split $root "/")) 20) -}}
+  {{- with try (os.ReadDir $folder) -}}
+    {{- range .Value -}}
+      {{- $name := .Name }}{{ $file := path.Join $folder .Name -}}
+      {{- with (try (os.Stat $file)).Value -}}
+        {{- if .IsDir -}}
+          {{- partial "photos/check-built.html" (dict "root" $root "folder" $file) -}}
+        {{- else if not (findRE `_hu_[0-9a-f]+\.[A-Za-z0-9]+$` $name 1) -}}
+          {{- $site := strings.TrimPrefix (printf "%s/" $root) $file -}}
+          {{- $static := partialCached "photos/static-folders.html" "" "static" -}}
+          {{- /* A copy of a file in a folder Hugo publishes as it is is that file. */ -}}
+          {{- $copy := false -}}
+          {{- range $static.places -}}
+            {{- if or (not .at) (hasPrefix $site (printf "%s/" .at)) -}}
+              {{- if not (try (os.Stat (path.Join .folder (strings.TrimPrefix (printf "%s/" .at) $site)))).Err }}{{ $copy = true }}{{ end -}}
+            {{- end -}}
+          {{- end -}}
+          {{- /* The checks of this build that have stopped for it already said so. */ -}}
+          {{- $reported := index (hugo.Store.Get "longplay reported" | default dict) (printf "/%s" $site) -}}
+          {{- range $static.outside -}}
+            {{- if or (not .at) (hasPrefix $site (printf "%s/" .at)) }}{{ $copy = true }}{{ end -}}
+          {{- end -}}
+          {{- /* A theme or module the theme can't read: what it mounts at a place, and for
+          its static/ folder, a file of the same name there, which os.Stat finds in any
+          theme's or module's folder. One whose own settings the theme can't read may
+          have put the file there, so the stop names it. */ -}}
+          {{- $from := slice -}}
+          {{- range $static.unread -}}
+            {{- if .any }}{{ if not (in $from .name) }}{{ $from = $from | append .name }}{{ end -}}
+            {{- else if .at }}{{ if hasPrefix $site (printf "%s/" .at) }}{{ $copy = true }}{{ end -}}
+            {{- else if not (try (os.Stat (path.Join "static" $site))).Err }}{{ $copy = true }}{{ end -}}
+          {{- end -}}
+          {{- if and (not $copy) (ne $reported (partialCached "photos/build.html" "build")) -}}
+            {{- with partial "photos/camera-file.html" (dict "name" $name "file" $file) -}}
+              {{- $words := partial "photos/words.html" (dict "name" $name "found" .) -}}
+              {{- if $from -}}
+                {{- $one := eq (len $from) 1 -}}
+                {{- errorf "Longplay: %s: this %s %s, and it is in %s/, which Hugo doesn't empty before a build. An earlier build, a template or shortcode of the site's own, or a mount of %s %s put it there: the theme can't read the folders of %s. Delete %s/ before you build again." $file $words.noun $words.what $root (cond $one "the module" "one of the modules") (delimit $from ", " " or ") (cond $one "that module" "those modules") $root -}}
+              {{- else -}}
+                {{- errorf "Longplay: %s: this %s %s, and it is in %s/, which Hugo doesn't empty before a build: an earlier build, or a template or shortcode of the site's own, put it there. Delete %s/ before you build again." $file $words.noun $words.what $root $root -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}

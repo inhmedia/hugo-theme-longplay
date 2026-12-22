@@ -1,0 +1,4 @@
+{{- /* The names in a list of people: "A", "A and B", "A, B and C". */ -}}
+{{- $names := slice -}}
+{{- range . }}{{ $names = $names | append .name }}{{ end -}}
+{{- return delimit $names ", " " and " -}}

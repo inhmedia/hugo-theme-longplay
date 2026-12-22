@@ -1,0 +1,33 @@
+{{- /* The original photos whose addresses are in some text a page prints
+(photos/originals.html): the address Hugo writes, such as
+/kitchen/caf%C3%A9%20%281%29.jpg, the same with its escapes undone, with &amp; or
+&#39; as HTML writes them, from the top of the site or of the site's subfolder, or
+with the site's address in front. Hugo publishes a file when a template asks for
+that address, so a page that has it has published the original. Each is a map of
+"name" and "at", the address.
+
+  partial "photos/printed.html" "<img src=\"/kitchen/shop.jpg\">" */ -}}
+{{- $out := slice -}}
+{{- $originals := partialCached "photos/originals.html" "" "originals" -}}
+{{- if $originals -}}
+  {{- $site := urls.Parse site.BaseURL -}}
+  {{- $base := strings.TrimSuffix "/" $site.Path -}}
+  {{- range uniq (findRE `/[^\s"<>]+` (string .)) -}}
+    {{- $token := . -}}
+    {{- range uniq (slice $token (htmlUnescape $token)) -}}
+      {{- range uniq (slice . (replaceRE `[)\].,;:'!*]+$` "" .)) -}}
+        {{- with try (urls.Parse .) -}}
+          {{- if not .Err -}}
+            {{- $url := .Value -}}
+            {{- if or (not $url.Host) (eq $url.Host $site.Host) -}}
+              {{- $at := $url.Path -}}
+              {{- if and $base (hasPrefix $at (printf "%s/" $base)) }}{{ $at = strings.TrimPrefix $base $at }}{{ end -}}
+              {{- with index $originals $at }}{{ $out = $out | append (dict "name" . "at" $at) }}{{ end -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return uniq $out -}}

@@ -1,0 +1,12 @@
+{{- /* The folder of a theme or module, one of hugo.Deps, as Hugo finds it: _vendor/ and
+its path for a vendored one, or else its path in themesDir. For a module that
+module.replacements puts in another folder, the path is that folder, from themesDir. A
+full address inside the site's folder is made a path from it. A module Hugo downloads
+isn't in the site's folder, so its folder here isn't there to read.
+
+  partial "photos/module-folder.html" $dependency */ -}}
+{{- $path := replace .Path "\\" "/" -}}
+{{- $folder := path.Join (replace (partialCached "photos/settings.html" "" "settings").themesdir "\\" "/") $path -}}
+{{- if .Vendor }}{{ $folder = path.Join "_vendor" $path }}{{ else if or (hasPrefix $path "/") (findRE `^[A-Za-z]:` $path 1) }}{{ $folder = $path }}{{ end -}}
+{{- $project := printf "%s/" (strings.TrimRight "/" (replace hugo.WorkingDir "\\" "/")) -}}
+{{- return strings.TrimPrefix $project $folder -}}

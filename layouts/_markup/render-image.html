@@ -1,0 +1,8 @@
+{{- /* A picture in Markdown. The probe is for _partials/check-hooks.html. A copy of
+picture.html in the site's layouts/ that prints an original's address stops the
+build. */ -}}
+{{- if eq .Destination "longplay:probe" }}longplay:image{{ else -}}
+{{- $html := partial "picture.html" (dict "page" .PageInner "src" .Destination "alt" .PlainText "title" .Title) -}}
+{{- partial "photos/printed-by.html" (dict "page" .PageInner "text" $html "partial" "picture.html") -}}
+{{- $html -}}
+{{- end -}}

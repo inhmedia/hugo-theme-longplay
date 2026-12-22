@@ -1,0 +1,20 @@
+{{- define "main" }}
+<div class="crate">
+  <div class="wrap">
+    <div class="split">
+      <h1 class="split__title">Page not found</h1>
+      <div class="prose">
+        <p>There is no page at this address. It may have moved, or the link may have a mistake in it. Go to the <a href="{{ relURL "" }}">home page</a> or look through <a href="{{ relURL "episodes/" }}">all episodes</a>.</p>
+      </div>
+    </div>
+    {{- with partialCached "episodes.html" "" }}
+    <section class="missing" aria-labelledby="latest-title">
+      <div class="crate__head">
+        <h2 id="latest-title">Latest episodes</h2>
+      </div>
+      {{ partial "episode-list.html" (dict "episodes" (first 3 .) "level" 3) }}
+    </section>
+    {{- end }}
+  </div>
+</div>
+{{- end }}

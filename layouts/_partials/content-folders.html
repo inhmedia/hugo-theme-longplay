@@ -1,0 +1,10 @@
+{{- /* The folders the pages come from, such as ".../site/content", whole, with no slash
+at the end. contentDir can be any folder, and there can be one for each language. */ -}}
+{{- $out := slice -}}
+{{- range site.Pages -}}
+  {{- with .File -}}
+    {{- $folder := strings.TrimSuffix "/" (strings.TrimSuffix (replace .Path "\\" "/") (replace .Filename "\\" "/")) -}}
+    {{- if not (in $out $folder) }}{{ $out = $out | append $folder }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

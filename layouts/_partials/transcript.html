@@ -1,0 +1,27 @@
+{{- /* An episode's transcript as paragraphs, or an empty list without one. Each has
+`at` and `to` in seconds, `speaker`, `change`, `text` and the number of its `chapter`.
+
+  $lines := partialCached "transcript.html" $episode $episode.page.Path */ -}}
+{{- $lines := slice -}}
+{{- with .transcript -}}
+  {{- $file := path.Join "static" . -}}
+  {{- $problem := printf "its transcript, %s, doesn't exist." $file -}}
+  {{- if fileExists $file -}}
+    {{- $people := slice -}}
+    {{- range (partialCached "settings.html" "").hosts }}{{ $people = $people | append .name }}{{ end -}}
+    {{- range $.guests }}{{ $people = $people | append .name }}{{ end -}}
+    {{- $cues := partial "transcript/cues.html" (dict "text" (readFile $file) "people" $people) -}}
+    {{- $lines = partial "transcript/turns.html" (dict "cues" $cues "chapters" $.chapters) -}}
+    {{- $problem = cond (gt (len $lines) 0) "" (printf "its transcript, %s, has no lines this theme can read. It should be a WebVTT file." $file) -}}
+  {{- end -}}
+  {{- with $problem -}}
+    {{- $where := partial "file-name.html" $.page -}}
+    {{- if $.page.Draft }}{{ warnf "Longplay: %s: %s" $where . }}{{ else }}{{ errorf "Longplay: %s: %s" $where . }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- $out := slice -}}
+{{- range $i, $line := $lines -}}
+  {{- $to := $.duration }}{{ with index $lines (add $i 1) }}{{ $to = .at }}{{ end -}}
+  {{- $out = $out | append (merge $line (dict "to" $to)) -}}
+{{- end -}}
+{{- return $out -}}

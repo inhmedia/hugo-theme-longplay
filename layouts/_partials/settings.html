@@ -1,0 +1,77 @@
+{{- /* The settings from hugo.toml, checked once for the whole site. Every other
+template reads them from here, where a list that was left out is empty and a text
+that was left out is "".
+
+A setting the site can do without, and one that's only incomplete, gives a warning
+and leaves its part of the page out. A mistake that would put something wrong in the
+feed stops the build.
+
+  $settings := partialCached "settings.html" . */ -}}
+{{- $p := site.Params -}}
+{{- $in := "Longplay: in hugo.toml, " -}}
+{{- $text := dict -}}
+{{- range slice "tagline" "homeTitle" "description" "transcripts" "playerNote" -}}
+  {{- $text = merge $text (dict . (partial "text.html" (index $p .))) -}}
+{{- end -}}
+
+{{- /* Groups of settings, such as [params.podcast] */ -}}
+{{- $podcast := cond (reflect.IsMap $p.podcast) $p.podcast dict -}}
+{{- $category := cond (reflect.IsMap $podcast.category) $podcast.category (dict "name" $podcast.category) -}}
+{{- $owner := cond (reflect.IsMap $podcast.owner) $podcast.owner (dict "name" $podcast.owner) -}}
+{{- $image := cond (reflect.IsMap $p.defaultImage) $p.defaultImage (dict "src" $p.defaultImage) -}}
+{{- $categoryName := partial "text.html" $category.name -}}
+{{- $ownerName := partial "text.html" $owner.name -}}
+{{- $imageSrc := partial "text.html" $image.src -}}
+{{- $imageAlt := partial "text.html" $image.alt -}}
+
+{{- /* What a show needs, and what to write there */ -}}
+{{- range slice
+  (slice "title" site.Title "Give the show’s name, at the top of the file.")
+  (slice "baseURL" (urls.Parse (absURL "")).Host "Give the site’s address, such as https://example.com/. Podcast apps need whole addresses.")
+  (slice "params.description" $text.description "Say in a sentence or two what the show is about.")
+  (slice "params.podcast.category.name" $categoryName "Give one of Apple’s categories, such as \"Society & Culture\".")
+  (slice "params.podcast.owner.name" $ownerName "Give the name of who owns the show.")
+  (slice "params.podcast.explicit" (partial "text.html" $podcast.explicit) "Write true or false. The feed says false for now.")
+  (slice "params.defaultImage.src" $imageSrc "Give the picture for shared links, such as \"/og-default.png\".")
+-}}
+  {{- if not (index . 1) }}{{ warnf "%s%s: this setting is missing. %s" $in (index . 0) (index . 2) }}{{ end -}}
+{{- end -}}
+{{- if and $imageSrc (not $imageAlt) }}{{ warnf "%sparams.defaultImage.alt: this setting is missing. Describe the picture." $in }}{{ end -}}
+
+{{- /* What podcast apps check */ -}}
+{{- $known := slice "Arts" "Business" "Comedy" "Education" "Fiction" "Government" "Health & Fitness" "History" "Kids & Family" "Leisure" "Music" "News" "Religion & Spirituality" "Science" "Society & Culture" "Sports" "Technology" "True Crime" "TV & Film" -}}
+{{- if and $categoryName (not (in $known $categoryName)) -}}
+  {{- warnf "%sparams.podcast.category.name: %q isn't one of Apple's categories. They are: %s." $in $categoryName (delimit $known ", ") -}}
+{{- end -}}
+{{- $type := lower (partial "text.html" $podcast.type | default "episodic") -}}
+{{- if not (in (slice "episodic" "serial") $type) -}}
+  {{- warnf "%sparams.podcast.type: use \"episodic\" or \"serial\", not %q. The feed says episodic for now." $in $type -}}
+  {{- $type = "episodic" -}}
+{{- end -}}
+{{- $explicit := partial "yes-or-no.html" $podcast.explicit -}}
+{{- if not (in (slice "" "true" "false") $explicit) -}}
+  {{- errorf "%sparams.podcast.explicit: write true or false, not %q." $in $explicit -}}
+{{- end -}}
+
+{{- $hosts := partial "people.html" (dict "list" $p.hosts "texts" (slice "bio" "more")) -}}
+{{- range $hosts.problems }}{{ warnf "%sparams.hosts: %s" $in . }}{{ end -}}
+
+{{- $email := partial "text.html" $owner.email -}}
+{{- return merge $text (dict
+  "title" site.Title
+  "locale" (partial "locale.html" .)
+  "dayFirst" (partial "switch.html" $p.dayFirst)
+  "category" (dict "name" $categoryName "sub" (partial "text.html" $category.sub))
+  "owner" (dict "name" ($ownerName | default site.Title) "email" $email)
+  "explicit" (eq $explicit "true")
+  "type" $type
+  "guid" (partial "text.html" $podcast.guid)
+  "moved" (partial "switch.html" $podcast.moved)
+  "artwork" (partial "text.html" $podcast.artwork)
+  "hosts" $hosts.people
+  "follow" (partial "links.html" (dict "setting" "follow"))
+  "nav" (partial "links.html" (dict "setting" "nav" "menu" "main"))
+  "footer" (partial "links.html" (dict "setting" "footer" "menu" "footer"))
+  "defaultImage" (dict "src" $imageSrc "alt" $imageAlt)
+  "credit" (ne (partial "yes-or-no.html" $p.credit) "false")
+) -}}

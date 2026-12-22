@@ -1,0 +1,41 @@
+{{- /* An SVG's size, read as the Astro version reads it for the picture's width and
+height (image-size, in Astro): width and height on the <svg> tag, in px or another
+unit, or else its viewBox, scaled to the one of them that is there. Returns "" when
+neither gives a size.
+
+  partial "svg-size.html" $file.Content */ -}}
+{{- $out := "" -}}
+{{- with findRE `<svg\s(?:[^>"']|"[^"]*"|'[^']*')*>` . 1 -}}
+  {{- $root := index . 0 -}}
+  {{- $text := dict -}}
+  {{- range $key, $re := dict "width" `\swidth=(?:"([^%"]+?)"|'([^%']+?)')` "height" `\sheight=(?:"([^%"]+?)"|'([^%']+?)')` "viewbox" `(?i)\sviewBox=(?:"(.+?)"|'(.+?)')` -}}
+    {{- with findRESubmatch $re $root 1 }}{{ $text = merge $text (dict $key (print (index . 0 1) (index . 0 2))) }}{{ end -}}
+  {{- end -}}
+  {{- $box := split ($text.viewbox | default "") " " -}}
+  {{- $boxWidth := "" }}{{ if gt (len $box) 2 }}{{ $boxWidth = index $box 2 }}{{ end -}}
+  {{- $boxHeight := "" }}{{ if gt (len $box) 3 }}{{ $boxHeight = index $box 3 }}{{ end -}}
+  {{- /* Each length in whole pixels. */ -}}
+  {{- $units := dict "in" 96.0 "cm" (div 96.0 2.54) "em" 16.0 "ex" 8.0 "m" (mul (div 96.0 2.54) 100) "mm" (div (div 96.0 2.54) 10) "pc" (div (div 96.0 72) 12) "pt" (div 96.0 72) "px" 1.0 -}}
+  {{- $px := dict -}}
+  {{- range $key, $value := dict "width" ($text.width | default "") "height" ($text.height | default "") "boxWidth" $boxWidth "boxHeight" $boxHeight -}}
+    {{- with findRESubmatch `^([0-9.]+(?:e\d+)?)(in|cm|em|ex|m|mm|pc|pt|px)?$` $value 1 -}}
+      {{- $unit := index $units (index . 0 2 | default "px") -}}
+      {{- with try (float (index . 0 1)) -}}
+        {{- if not .Err }}{{ $px = merge $px (dict $key (math.Floor (add (mul .Value $unit) 0.5))) }}{{ end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and (isset $px "width") (isset $px "height") -}}
+    {{- $out = dict "width" (int $px.width) "height" (int $px.height) -}}
+  {{- else if and $text.viewbox (isset $px "boxWidth") (isset $px "boxHeight") (gt $px.boxHeight 0.0) -}}
+    {{- $ratio := div $px.boxWidth $px.boxHeight -}}
+    {{- if $px.width -}}
+      {{- if gt $ratio 0.0 }}{{ $out = dict "width" (int $px.width) "height" (int (math.Floor (div $px.width $ratio))) }}{{ end -}}
+    {{- else if $px.height -}}
+      {{- $out = dict "width" (int (math.Floor (mul $px.height $ratio))) "height" (int $px.height) -}}
+    {{- else -}}
+      {{- $out = dict "width" (int $px.boxWidth) "height" (int $px.boxHeight) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

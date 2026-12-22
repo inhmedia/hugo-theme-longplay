@@ -1,0 +1,2 @@
+/* Only in the Hugo version: the figure shortcode. */
+.prose figcaption { margin-top: var(--space-xs); font-size: var(--text-sm); }

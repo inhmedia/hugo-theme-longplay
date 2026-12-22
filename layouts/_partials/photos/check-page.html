@@ -1,0 +1,42 @@
+{{- /* Stops the build when Hugo would publish an original photo beside this page, or
+an SVG with the place or the camera in it, or a compressed one (.svgz). It does, unless "publishResources: false"
+is in the page's build settings. Those come from the cascade, or from the page
+itself, which replaces all of them. "_build" is their older name, and Hugo also
+reads build from params, which .Params doesn't show, so the page's own file is read
+too. */ -}}
+{{- $photos := slice }}{{ $drawings := slice }}{{ $addresses := slice -}}
+{{- range .Resources -}}
+  {{- if ne .ResourceType "page" -}}
+    {{- if partial "photos/private.html" . -}}
+      {{- $photos = $photos | append .Name -}}
+      {{- $addresses = $addresses | append (partial "photos/address.html" (dict "page" $ "file" .)) -}}
+    {{- else if or (eq .MediaType.SubType "svg") (findRE `(?i)\.svgz?$` .Name 1) -}}
+      {{- $resource := . -}}
+      {{- $name := cond (findRE `(?i)\.svgz?$` .Name 1) (path.Base .Name) "drawing.svg" -}}
+      {{- with partial "photos/camera-data.html" (dict "name" $name "bytes" .Content) -}}
+        {{- $drawings = $drawings | append (dict "name" $resource.Name "found" .) -}}
+        {{- $addresses = $addresses | append (partial "photos/address.html" (dict "page" $ "file" $resource)) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if or $photos $drawings -}}
+  {{- $kept := false }}{{ $published := false -}}
+  {{- range slice $.Params.build (index $.Params "_build") -}}
+    {{- if reflect.IsMap . -}}
+      {{- if eq (partial "yes-or-no.html" .publishresources) "false" }}{{ $kept = true }}{{ else }}{{ $published = true }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $file := partial "file-name.html" $ -}}
+  {{- if and $kept (not $published) $.File (fileExists $file) -}}
+    {{- if eq (partial "photos/own-build.html" (partial "photos/front-matter.html" $file)) "published" }}{{ $published = true }}{{ end -}}
+  {{- end -}}
+  {{- if or $published (not $kept) -}}
+    {{- range $addresses }}{{ partial "photos/reported.html" . }}{{ end -}}
+    {{- with $photos }}{{ partial "photos/stop.html" (dict "file" $file "photos" .) }}{{ end -}}
+    {{- range $drawings -}}
+      {{- $words := partial "photos/words.html" (dict "name" "drawing.svg" "found" .found) -}}
+      {{- errorf "Longplay: %s: the drawing %s beside it %s, and Hugo publishes the files beside this page as they are. %s, or copy the [[cascade]] block from the theme's exampleSite/hugo.toml into yours. Then delete public/, or the folder you build the site into, before you build again." $file .name $words.what $words.fix -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}

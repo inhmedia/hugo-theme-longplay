@@ -1,0 +1,109 @@
+{{- /* Everything the site knows about an episode, read from its front matter once and
+checked. Every other template takes it from here.
+
+`complete` is whether it can be in the lists and the feed. Without a title, a
+description, a date, a duration or its audio it only has a page. A mistake that would
+put something wrong in the feed stops the build. In a draft it's a warning.
+
+  $episode := partialCached "episode.html" . .Path */ -}}
+{{- $p := .Params -}}
+{{- $settings := partialCached "settings.html" . -}}
+{{- $stops := slice }}{{ $warnings := slice -}}
+{{- $e := dict
+  "page" .
+  "id" (path.Base .Path)
+  "title" (partial "page-title.html" .)
+  "heading" (partial "text.html" $p.heading | default (partial "page-title.html" .))
+  "description" (partial "text.html" $p.description)
+  "date" .Date
+  "coverAlt" (partial "text.html" $p.coveralt)
+  "guid" (partial "text.html" $p.guid)
+  "noindex" (partial "switch.html" $p.noindex)
+  "hasNotes" (ne (strings.TrimSpace .RawContent) "")
+-}}
+
+{{- /* The numbers in its name */ -}}
+{{- range $name, $rule := dict "number" (slice 0 "a whole number, such as 48") "season" (slice 1 "a whole number above 0, such as 2") -}}
+  {{- $text := partial "text.html" (index $p $name) -}}
+  {{- $whole := partial "whole.html" (dict "value" $text "min" (index $rule 0)) -}}
+  {{- if $whole.ok -}}
+    {{- $e = merge $e (dict $name $whole.number) -}}
+  {{- else if $text -}}
+    {{- $warnings = $warnings | append (printf "%s: %q isn't %s, so it's left out." $name $text (index $rule 1)) -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* Hugo has a use for "type" of its own, so the section's name isn't a mistake. */ -}}
+{{- $type := lower (strings.TrimSpace (partial "text.html" $p.type)) -}}
+{{- if not (in (slice "full" "trailer" "bonus") $type) -}}
+  {{- if not (in (slice "" "episodes") $type) -}}
+    {{- $warnings = $warnings | append (printf "type: use full, trailer or bonus, not %q. It counts as a full episode." $type) -}}
+  {{- end -}}
+  {{- $type = "full" -}}
+{{- end -}}
+{{- $explicit := partial "yes-or-no.html" $p.explicit -}}
+{{- if not (in (slice "" "true" "false") $explicit) -}}
+  {{- $stops = $stops | append (printf "explicit: write true or false, not %q." $explicit) -}}
+{{- end -}}
+
+{{- /* The length and the chapters */ -}}
+{{- $duration := 0 -}}
+{{- if partial "text.html" $p.duration -}}
+  {{- with partial "seconds.html" $p.duration -}}
+    {{- $duration = .seconds -}}
+    {{- if .error -}}
+      {{- $stops = $stops | append (printf "duration: %s" .error) -}}
+    {{- else if not .seconds -}}
+      {{- $stops = $stops | append "duration: The duration is 0:00. Write how long the episode runs, such as \"58:20\"." -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $chapters := partial "episode/chapters.html" (dict "chapters" $p.chapters "duration" $duration) -}}
+{{- $guests := partial "people.html" (dict "list" $p.guests "texts" (slice "role")) -}}
+{{- $cover := partial "episode/cover.html" . -}}
+{{- $audio := dict "audio" false "stops" slice "warnings" slice -}}
+{{- if partial "text.html" $p.audio }}{{ $audio = partial "episode/audio.html" $p }}{{ end -}}
+{{- range $guests.problems }}{{ $warnings = $warnings | append (printf "guests: %s" .) }}{{ end -}}
+{{- range slice $chapters $audio }}{{ range .stops }}{{ $stops = $stops | append . }}{{ end }}{{ end -}}
+{{- range slice $chapters $audio $cover }}{{ range .warnings }}{{ $warnings = $warnings | append . }}{{ end }}{{ end -}}
+
+{{- $transcript := strings.TrimSpace (partial "text.html" $p.transcript) -}}
+{{- if and $transcript (not (hasPrefix $transcript "/")) -}}
+  {{- $stops = $stops | append "transcript: Start the path with a slash, such as /transcripts/48.vtt." -}}
+{{- end -}}
+{{- if and $transcript (not (hasSuffix (lower $transcript) ".vtt")) -}}
+  {{- $stops = $stops | append "transcript: The transcript has to be a WebVTT file, with a name that ends in .vtt. The README says how to convert an .srt file." -}}
+{{- end -}}
+{{- if findRE `^\d+$` $e.id 1 -}}
+  {{- $stops = $stops | append (printf "its file name is only a number, and /episodes/%s/ could be a page of the episode list. Add a word to the name, such as %s-harbor-pilots.md." $e.id $e.id) -}}
+{{- end -}}
+
+{{- /* What's missing */ -}}
+{{- $missing := slice -}}
+{{- range slice
+  (slice "title" (partial "text.html" (.Title | default $p.title)))
+  (slice "description" $e.description)
+  (slice "date" (not .Date.IsZero))
+  (slice "duration" (partial "text.html" $p.duration))
+  (slice "audio" (partial "text.html" $p.audio))
+-}}
+  {{- if not (index . 1) }}{{ $missing = $missing | append (index . 0) }}{{ end -}}
+{{- end -}}
+{{- with $missing -}}
+  {{- $warnings = $warnings | append (printf "add %s. Without it, the episode has a page but isn't in the lists or the feed." (delimit . ", " " and ")) -}}
+{{- end -}}
+
+{{- $where := partial "file-name.html" . -}}
+{{- range $stops }}{{ if $.Draft }}{{ warnf "Longplay: %s: %s" $where . }}{{ else }}{{ errorf "Longplay: %s: %s" $where . }}{{ end }}{{ end -}}
+{{- range $warnings }}{{ warnf "Longplay: %s: %s" $where . }}{{ end -}}
+{{- return merge $e (dict
+  "type" $type
+  "explicit" (cond (eq $explicit "") $settings.explicit (eq $explicit "true"))
+  "duration" $duration
+  "chapters" $chapters.chapters
+  "guests" $guests.people
+  "cover" $cover.cover
+  "audio" $audio.audio
+  "transcript" (cond (eq (len $stops) 0) $transcript "")
+  "complete" (and (not $stops) (not $missing))
+) -}}

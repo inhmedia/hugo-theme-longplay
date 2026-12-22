@@ -1,0 +1,12 @@
+{{- /* What an episode is called: "Episode 48", "Season 2, episode 4", "Trailer", or
+"" for a full episode with no number. */ -}}
+{{- $out := "" -}}
+{{- if eq .type "trailer" -}}
+  {{- $out = "Trailer" -}}
+{{- else if eq .type "bonus" -}}
+  {{- $out = "Bonus episode" -}}
+{{- else if isset . "number" -}}
+  {{- $out = printf "Episode %v" .number -}}
+  {{- if isset . "season" }}{{ $out = printf "Season %v, episode %v" .season .number }}{{ end -}}
+{{- end -}}
+{{- return $out -}}

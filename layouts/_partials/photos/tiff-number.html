@@ -1,0 +1,10 @@
+{{- /* A number of `size` bytes at `at` in a TIFF part, in its byte order. The caller
+makes sure the bytes are there.
+
+  partial "photos/tiff-number.html" (dict "text" $bytes "at" 4 "size" 4 "little" true) */ -}}
+{{- $n := 0 -}}
+{{- range $i := seq 0 (sub .size 1) -}}
+  {{- $k := cond $.little (sub (sub $.size 1) $i) $i -}}
+  {{- $n = add (mul $n 256) (int (index $.text (add $.at $k))) -}}
+{{- end -}}
+{{- return $n -}}

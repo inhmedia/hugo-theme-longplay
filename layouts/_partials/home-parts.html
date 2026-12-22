@@ -1,0 +1,12 @@
+{{- /* The parts of the home page that exist, by id, so nothing links to one that doesn't. */ -}}
+{{- $settings := partialCached "settings.html" "" -}}
+{{- $episodes := partialCached "episodes.html" "" -}}
+{{- $out := slice -}}
+{{- with $episodes -}}
+  {{- $out = $out | append "latest" -}}
+  {{- if gt (len .) 1 }}{{ $out = $out | append "episodes" }}{{ end -}}
+  {{- if (index . 0).transcript }}{{ $out = $out | append "transcripts" }}{{ end -}}
+{{- end -}}
+{{- if $settings.follow }}{{ $out = $out | append "follow" }}{{ end -}}
+{{- if $settings.hosts }}{{ $out = $out | append "hosts" }}{{ end -}}
+{{- return $out -}}

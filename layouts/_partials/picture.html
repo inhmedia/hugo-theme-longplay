@@ -1,0 +1,34 @@
+{{- /* A picture in a page, from Markdown or the figure shortcode. A file beside the page
+or in assets/ is resized, the right way up and never larger than it is, and only the
+copies go on the site. An SVG and any other address are used as they are.
+
+  partial "picture.html" (dict "page" . "src" "kitchen.jpg" "alt" "…" "title" "") */ -}}
+{{- $src := partial "text.html" .src }}{{ $alt := .alt }}{{ $title := .title -}}
+{{- $where := partial "file-name.html" .page -}}
+{{- $away := gt (len (findRE `(?i)^([a-z][a-z0-9+.-]*:|//)` $src 1)) 0 -}}
+{{- $file := false }}{{ if and $src (not $away) }}{{ $file = partial "file.html" (dict "page" .page "address" $src) }}{{ end -}}
+{{- $photo := false }}{{ if $file }}{{ if partial "photos/private.html" $file }}{{ $photo = partial "photos/open.html" $file }}{{ end }}{{ end -}}
+{{- if $photo -}}
+  {{- /* A moving GIF stops moving as WebP. */ -}}
+  {{- $format := cond (eq $photo.MediaType.SubType "gif") "gif" "webp" -}}
+  {{- $width := int (math.Min $photo.Width 1600) -}}
+  {{- $full := $photo.Resize (printf "%dx %s" $width $format) -}}
+  {{- $set := slice -}}
+  {{- range slice 480 720 960 1344 -}}
+    {{- if lt . $width }}{{ $set = $set | append (printf "%s %dw" ($photo.Resize (printf "%dx %s" . $format)).RelPermalink .) }}{{ end -}}
+  {{- end -}}
+  {{- with $set }}{{ $set = . | append (printf "%s %dw" $full.RelPermalink $width) }}{{ end -}}
+  <img src="{{ $full.RelPermalink }}"{{ with $set }} srcset="{{ delimit . ", " }}" sizes="(min-width: 62rem) 42rem, calc(100vw - 2.5rem)"{{ end }} alt="{{ $alt }}"{{ with $title }} title="{{ . }}"{{ end }} width="{{ $width }}" height="{{ $full.Height }}" loading="lazy" decoding="async">
+{{- else if and $file (partial "photos/private.html" $file) -}}
+  {{- warnf "Longplay: %s: Hugo can't read the picture %q, so it's left out. Save it as a JPG or PNG." $where $src -}}
+{{- else if and $file (eq $file.MediaType.SubType "svg") -}}
+  {{- $checked := partial "photos/drawing.html" (dict "page" .page "address" $src "file" $file) -}}
+  {{- /* As the Astro version prints a drawing, with the size its tag gives. */ -}}
+  <img alt="{{ $alt }}"{{ with $title }} title="{{ . }}"{{ end }} loading="lazy" decoding="async"{{ with partial "svg-size.html" $file.Content }} width="{{ .width }}" height="{{ .height }}"{{ end }} src="{{ $file.RelPermalink }}">
+{{- else if or $file $away (hasPrefix $src "/") -}}
+  {{- $url := partial "href.html" $src }}{{ with $file }}{{ $url = .RelPermalink }}{{ end -}}
+  <img src="{{ $url }}" alt="{{ $alt }}"{{ with $title }} title="{{ . }}"{{ end }} loading="lazy" decoding="async">
+{{- else -}}
+  {{- warnf "Longplay: %s: there's no picture %q beside the page or in assets/. It's left out." $where $src -}}
+{{- end -}}
+{{- /**/ -}}

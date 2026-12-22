@@ -1,0 +1,38 @@
+{{- /* Stops the build for a picture in a folder Hugo publishes as it is
+(photos/static-folders.html) with the place, the camera's make, model or serial
+number, or metadata packed so that it can't be read, and for a compressed drawing.
+Hugo follows links to folders there, so this does too. "root" is the folder in the
+project, "folder" the one being read in it, and "at" where the root's files go on
+the site.
+
+  partial "photos/check-static.html" (dict "root" "static" "folder" "static" "at" "") */ -}}
+{{- $root := .root }}{{ $folder := .folder }}{{ $at := .at -}}
+{{- /* A link can point back to a folder above it, so this goes 20 folders deep at most. */ -}}
+{{- if lt (len (split $folder "/")) (add (len (split $root "/")) 20) -}}
+  {{- /* fileExists also sees the theme's static/, which isn't the site's to check. */ -}}
+  {{- with try (os.ReadDir $folder) -}}
+    {{- range .Value -}}
+      {{- $name := .Name }}{{ $file := path.Join $folder .Name -}}
+      {{- /* Every folder, hidden ones too. Stat follows a link, so a link to a folder is
+      walked as well. */ -}}
+      {{- with (try (os.Stat $file)).Value -}}
+        {{- if .IsDir -}}
+          {{- partial "photos/check-static.html" (dict "root" $root "folder" $file "at" $at) -}}
+        {{- else -}}
+          {{- with partial "photos/camera-file.html" (dict "name" $name "file" $file) -}}
+            {{- $words := partial "photos/words.html" (dict "name" $name "found" .) -}}
+            {{- $site := strings.TrimPrefix "/" (path.Join $at (strings.TrimPrefix (printf "%s/" $root) $file)) -}}
+            {{- $fix := printf "%s." $words.fix -}}
+            {{- if eq $words.noun "picture" -}}
+              {{- $fix = printf "Move it to assets/%s, and the theme publishes copies of it without that data." $site -}}
+            {{- else if not $words.fix -}}
+              {{- /* Raw files, HEIF, and files with other endings, which Hugo can't make copies of. */ -}}
+              {{- $fix = printf "Take it out of %s/, and to show the photo, save it as a JPEG in assets/: the theme publishes copies of that without the data." $root -}}
+            {{- end -}}
+            {{- errorf "Longplay: %s: this %s %s, and Hugo publishes everything in %s/ as it is. %s Then delete public/, or the folder you build the site into, before you build again." $file $words.noun $words.what $root $fix -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}

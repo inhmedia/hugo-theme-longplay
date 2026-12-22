@@ -1,0 +1,13 @@
+{{- /* The whole episode in pieces, one per chapter, with `from`, `to` and `title`. A
+first chapter that starts late has a piece without a title before it.
+
+  partial "spans.html" (dict "chapters" $chapters "duration" 134) */ -}}
+{{- $chapters := .chapters }}{{ $duration := .duration -}}
+{{- $out := slice -}}
+{{- $first := $duration }}{{ with $chapters }}{{ $first = (index . 0).at }}{{ end -}}
+{{- if or (not $chapters) (gt $first 0) }}{{ $out = $out | append (dict "from" 0 "to" $first) }}{{ end -}}
+{{- range $i, $chapter := $chapters -}}
+  {{- $to := $duration }}{{ with index $chapters (add $i 1) }}{{ $to = .at }}{{ end -}}
+  {{- $out = $out | append (dict "from" .at "to" $to "title" .title) -}}
+{{- end -}}
+{{- return $out -}}

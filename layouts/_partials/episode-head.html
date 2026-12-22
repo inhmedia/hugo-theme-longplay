@@ -1,0 +1,40 @@
+{{- /* An episode with its record and player: the top of the home page, and of the
+episode's own page. With "own" the title is the H1, and the links go to parts of the page.
+
+  partial "episode-head.html" (dict "episode" $episode "own" true) */ -}}
+{{- $episode := .episode }}{{ $own := .own -}}
+{{- $url := $episode.page.RelPermalink -}}
+{{- $to := cond (eq $own true) "" $url -}}
+{{- $words := dict
+  "episode" $episode
+  "date" (partial "date.html" (dict "date" $episode.date "year" $own))
+  "length" (partial "spoken.html" $episode.duration)
+  "explicit" $episode.explicit
+-}}
+<section class="latest wrap" id="latest" aria-labelledby="latest-title" data-player="{{ $url }}">
+  {{ partial "record.html" $episode }}
+  <div>
+    {{- if $own }}
+    <h1 class="latest__title" id="latest-title">{{ $episode.heading }}</h1>
+    {{- else }}
+    <h2 class="latest__title" id="latest-title"><a href="{{ $url }}">{{ $episode.title }}</a></h2>
+    {{- end }}
+    <p class="latest__text">{{ $episode.description }}</p>
+    <p class="latest__meta num">{{ partial "byline.html" $words }}</p>
+    {{ partial "player.html" $episode }}
+    <p class="latest__links">
+      {{- if $episode.transcript }}
+      <a href="{{ $to }}#transcript">Read the transcript</a>
+      {{- end }}
+      {{- if $episode.hasNotes }}
+      <a href="{{ $to }}#notes">Show notes</a>
+      {{- end }}
+      {{- /* Browsers save a `download` link only from the same site. Any other opens, so
+      it gets a tab of its own and the audio here plays on. */}}
+      <a href="{{ $episode.audio.src }}"{{ if $episode.audio.remote }} target="_blank"{{ else }} download{{ end }}>Download {{ $episode.audio.format }}</a>
+    </p>
+  </div>
+</section>
+{{- with resources.Get "js/scripts/player.ts" | js.Build (dict "minify" true "format" "esm" "target" "es2022") }}
+<script type="module">{{ .Content | safeJS }}</script>
+{{- end }}

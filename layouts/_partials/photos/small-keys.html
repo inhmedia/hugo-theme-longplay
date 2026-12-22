@@ -1,0 +1,7 @@
+{{- /* A map with its keys in small letters, as Hugo reads front matter: "Build" is "build". */ -}}
+{{- $out := dict -}}
+{{- range $key, $value := . -}}
+  {{- if reflect.IsMap $value }}{{ $value = partial "photos/small-keys.html" $value }}{{ end -}}
+  {{- $out = merge $out (dict (lower $key) $value) -}}
+{{- end -}}
+{{- return $out -}}

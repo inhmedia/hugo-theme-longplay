@@ -1,0 +1,5 @@
+{{- partial "photos/later.html" . -}}
+User-agent: *
+Allow: /
+
+Sitemap: {{ "sitemap.xml" | absURL }}

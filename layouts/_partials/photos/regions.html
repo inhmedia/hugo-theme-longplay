@@ -1,0 +1,95 @@
+{{- /* The parts of a file that can hold metadata, so that the pixels aren't searched.
+In a JPEG, everything before the first scan, and the same for each picture after it.
+In a PNG, every chunk but the image data, before it or after it. In a TIFF, the XMP
+and Photoshop fields its first directory points to; its EXIF is read from the header.
+In other files, all of it. A file that doesn't read as its kind is searched whole. The
+Astro version does the same in src/lib/camera-data.ts.
+
+Go's templates can't cut bytes out of a file, but they can join the parts between
+marks. So `pieces` are texts to search, each with `from`, where it starts in the file,
+`ranges` in it with "from" and "to", and `cut`, whether it ends before the file does.
+A JPEG has its head up to the first scan, and the rest of the file from the second
+picture on. `records` are a TIFF's own IPTC fields, which have no Photoshop mark.
+
+  partial "photos/regions.html" $bytes */ -}}
+{{- $text := . }}{{ $len := len $text -}}
+{{- $ranges := slice (dict "from" 0 "to" $len) }}{{ $records := slice }}{{ $pieces := slice -}}
+{{- if hasPrefix $text "\xff\xd8\xff" -}}
+  {{- $head := partial "photos/jpeg-head.html" (dict "text" $text "at" 0) -}}
+  {{- if ge $head 0 -}}
+    {{- $ranges = slice (dict "from" 0 "to" $head) -}}
+    {{- $first := dict "text" $text "from" 0 "ranges" $ranges "cut" false -}}
+    {{- $parts := split $text "\xff\xda" }}{{ $at := 0 -}}
+    {{- range $i, $part := $parts -}}
+      {{- $at = add $at (len $part) -}}
+      {{- if eq $at $head }}{{ $first = merge $first (dict "text" (delimit (first (add $i 1) $parts) "\xff\xda") "cut" true) }}{{ break }}{{ end -}}
+      {{- $at = add $at 2 -}}
+      {{- if gt $at $head }}{{ break }}{{ end -}}
+    {{- end -}}
+    {{- $pieces = slice $first -}}
+    {{- /* FF D8 FF can't be in a scan, so after the first one each copy starts another
+    picture, such as a phone's gain map: the first 100 are read. */ -}}
+    {{- $starts := slice }}{{ $after := 0 }}{{ $at = 0 -}}
+    {{- $parts = split $text "\xff\xd8\xff" -}}
+    {{- range $i, $part := $parts -}}
+      {{- if $i -}}
+        {{- if ge $at $head }}{{ if not $starts }}{{ $after = $i }}{{ end }}{{ $starts = $starts | append $at }}{{ end -}}
+        {{- $at = add $at 3 -}}
+      {{- end -}}
+      {{- if eq (len $starts) 100 }}{{ break }}{{ end -}}
+      {{- $at = add $at (len $part) -}}
+    {{- end -}}
+    {{- with $starts -}}
+      {{- $from := index $starts 0 }}{{ $rest := slice -}}
+      {{- range $i, $q := $starts -}}
+        {{- $end := partial "photos/jpeg-head.html" (dict "text" $text "at" $q) -}}
+        {{- if lt $end 0 }}{{ $end = $len }}{{ if lt (add $i 1) (len $starts) }}{{ $end = index $starts (add $i 1) }}{{ end }}{{ end -}}
+        {{- $rest = $rest | append (dict "from" (sub $q $from) "to" (sub $end $from)) -}}
+      {{- end -}}
+      {{- $pieces = $pieces | append (dict "text" (print "\xff\xd8\xff" (delimit (after $after $parts) "\xff\xd8\xff")) "from" $from "ranges" $rest "cut" false) -}}
+    {{- end -}}
+  {{- end -}}
+{{- else if hasPrefix $text "\x89PNG\r\n\x1a\n" -}}
+  {{- $found := slice }}{{ $p := 8 }}{{ $done := false -}}
+  {{- /* 100000 chunks at most, in rounds that Hugo 0.147 can count. */ -}}
+  {{- range seq 50 -}}
+    {{- if $done }}{{ break }}{{ end -}}
+    {{- range seq 2000 -}}
+      {{- if gt (add $p 12) $len -}}
+        {{- if lt $p $len }}{{ $found = $found | append (dict "from" $p "to" $len) }}{{ end -}}
+        {{- $done = true }}{{ break -}}
+      {{- end -}}
+      {{- $end := add $p 12 (mul 16777216 (int (index $text $p))) (mul 65536 (int (index $text (add $p 1)))) (mul 256 (int (index $text (add $p 2)))) (int (index $text (add $p 3))) -}}
+      {{- if gt $end $len }}{{ $found = $found | append (dict "from" $p "to" $len) }}{{ $done = true }}{{ break }}{{ end -}}
+      {{- $type := slice (int (index $text (add $p 4))) (int (index $text (add $p 5))) (int (index $text (add $p 6))) (int (index $text (add $p 7))) -}}
+      {{- if ne (delimit $type ",") "73,68,65,84" }}{{ $found = $found | append (dict "from" $p "to" $end) }}{{ end -}}
+      {{- if eq (delimit $type ",") "73,69,78,68" -}}
+        {{- if lt $end $len }}{{ $found = $found | append (dict "from" $end "to" $len) }}{{ end -}}
+        {{- $done = true }}{{ break -}}
+      {{- end -}}
+      {{- $p = $end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if not $done }}{{ $found = $found | append (dict "from" $p "to" $len) }}{{ end -}}
+  {{- /* Chunks that follow each other make one range. */ -}}
+  {{- $ranges = slice -}}
+  {{- range $found -}}
+    {{- $last := dict "from" -1 "to" -1 }}{{ if $ranges }}{{ $last = index (last 1 $ranges) 0 }}{{ end -}}
+    {{- if eq $last.to .from -}}
+      {{- $ranges = (first (sub (len $ranges) 1) $ranges) | append (dict "from" $last.from "to" .to) -}}
+    {{- else -}}
+      {{- $ranges = $ranges | append . -}}
+    {{- end -}}
+  {{- end -}}
+{{- else if or (hasPrefix $text "II*\x00") (hasPrefix $text "MM\x00*") -}}
+  {{- if ge $len 8 -}}
+    {{- $little := hasPrefix $text "II" -}}
+    {{- $data := (partial "photos/tiff-fields.html" (dict "text" $text "t" 0 "little" $little "offset" (partial "photos/tiff-number.html" (dict "text" $text "at" 4 "size" 4 "little" $little)))).data -}}
+    {{- $ranges = slice -}}
+    {{- range $data -}}
+      {{- if eq .tag 33723 }}{{ $records = $records | append . }}{{ else }}{{ $ranges = $ranges | append . }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if not $pieces }}{{ $pieces = slice (dict "text" $text "from" 0 "ranges" $ranges "cut" false) }}{{ end -}}
+{{- return dict "pieces" $pieces "records" $records -}}

@@ -1,0 +1,28 @@
+{{- /* What a file in a folder Hugo publishes as it is has that it mustn't take to the
+built site, as photos/camera-data.html says, or "raw" for a camera's raw file, and
+"" for nothing. A picture is known by its name or its first bytes, so exiftool's
+_original copies, a camera's .THM thumbnails and files without an ending are checked
+too. An XMP sidecar is read as XMP, and an SVG for its metadata and the pictures
+inside it. A compressed drawing (.svgz) can't be read, so it is "packed". Audio,
+video, text, fonts, PDFs and archives aren't read: audio and video files are large,
+and a photo inside a PDF or an archive isn't looked for. The Astro version does the
+same in src/lib/camera-data.ts.
+
+  partial "photos/camera-file.html" (dict "name" "IMG_0001.jpg_original" "file" "static/IMG_0001.jpg_original") */ -}}
+{{- $out := "" -}}
+{{- if not (findRE `(?i)\.(mp3|m4a|m4b|aac|ogg|oga|opus|wav|flac|aiff?|mp4|m4v|mov|webm|mkv|avi|html?|css|m?js|json|xml|txt|md|vtt|srt|csv|map|webmanifest|woff2?|ttf|otf|eot|pdf|zip|gz)$` .name 1) -}}
+  {{- if findRE (printf `(?i)\.(%s)$` (partialCached "photos/raw-endings.html" "")) .name 1 -}}
+    {{- $out = "raw" -}}
+  {{- else if findRE `(?i)\.svgz$` .name 1 -}}
+    {{- $out = "packed" -}}
+  {{- else -}}
+    {{- $bytes := os.ReadFile .file -}}
+    {{- $start := partial "photos/start.html" $bytes -}}
+    {{- if eq $start "raw" -}}
+      {{- $out = "raw" -}}
+    {{- else if or $start (findRE `(?i)\.(jpe?g|jpe|jfif|png|apng|webp|gif|tiff?|heic|heif|avif|jxl|xmp|svg)$` .name 1) -}}
+      {{- $out = partial "photos/camera-data.html" (dict "name" .name "bytes" $bytes) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

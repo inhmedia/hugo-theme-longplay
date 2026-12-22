@@ -1,0 +1,12 @@
+{{- /* Whether a file must not be published as it is. A photo can have the place it was
+taken in it. This goes by the file's real type, which stays the same when `resources`
+in the front matter gives it another name. A type that Hugo doesn't know, such as
+HEIC, counts as a photo. An SVG is a drawing.
+
+  partial "photos/private.html" $file */ -}}
+{{- $out := true -}}
+{{- with .MediaType -}}
+  {{- $out = or (in (slice "" "image") .MainType) (eq .SubType "octet-stream") -}}
+  {{- if eq .SubType "svg" }}{{ $out = false }}{{ end -}}
+{{- end -}}
+{{- return $out -}}

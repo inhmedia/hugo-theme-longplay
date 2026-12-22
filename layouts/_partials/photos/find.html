@@ -1,0 +1,15 @@
+{{- /* The first eight copies of a mark in the pieces of a file that are searched
+(photos/regions.html): where each starts in the file, which copy it is in its piece,
+the part of the piece after it, up to the next copy or the end, and `open`, whether
+that part runs to the end of a piece that ends before the file does.
+
+  partial "photos/find.html" (dict "pieces" $regions.pieces "mark" "Exif") */ -}}
+{{- $out := slice }}{{ $mark := .mark -}}
+{{- range $piece := .pieces -}}
+  {{- range partial "photos/marks.html" (dict "text" $piece.text "mark" $mark "ranges" $piece.ranges) -}}
+    {{- if lt (len $out) 8 -}}
+      {{- $out = $out | append (dict "at" (add $piece.from .at) "copy" .copy "part" .part "open" (and $piece.cut (eq (add .at (len $mark) (len .part)) (len $piece.text)))) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

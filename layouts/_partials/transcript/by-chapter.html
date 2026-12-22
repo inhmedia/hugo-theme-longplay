@@ -1,0 +1,12 @@
+{{- /* The paragraphs under their chapter titles: a list of `title` and `turns`. A
+chapter with no lines of its own is left out, and lines before the first chapter have
+no title.
+
+  partial "transcript/by-chapter.html" (dict "lines" $lines "chapters" $chapters) */ -}}
+{{- $lines := .lines -}}
+{{- $out := slice -}}
+{{- with where $lines "chapter" -1 }}{{ $out = $out | append (dict "title" "" "turns" .) }}{{ end -}}
+{{- range $i, $chapter := .chapters -}}
+  {{- with where $lines "chapter" $i }}{{ $out = $out | append (dict "title" $chapter.title "turns" .) }}{{ end -}}
+{{- end -}}
+{{- return $out -}}

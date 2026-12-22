@@ -1,0 +1,17 @@
+{{- /* Stops the build for an SVG that a page shows or links to, beside the page or in
+assets/, when it has the place or the camera in it, and for a compressed one
+(.svgz), which can't be read. The theme publishes an SVG as it is, so its metadata
+and the pictures inside it go out with it. A drawing is known by its name or its
+type, so one renamed .svg whose bytes are compressed stops too.
+
+  partial "photos/drawing.html" (dict "page" . "address" "map.svg" "file" $file) */ -}}
+{{- $name := path.Base .file.Name -}}
+{{- if or (eq .file.MediaType.SubType "svg") (findRE `(?i)\.svgz?$` $name 1) -}}
+  {{- if not (findRE `(?i)\.svgz?$` $name 1) }}{{ $name = "drawing.svg" }}{{ end -}}
+  {{- with partial "photos/camera-data.html" (dict "name" $name "bytes" .file.Content) -}}
+    {{- $words := partial "photos/words.html" (dict "name" "drawing.svg" "found" .) -}}
+    {{- errorf "Longplay: %s: the drawing %q %s, and the theme publishes an SVG as it is. %s. Then delete public/, or the folder you build the site into, before you build again." (partial "file-name.html" $.page) $.address $words.what $words.fix -}}
+  {{- end -}}
+{{- end -}}
+{{- /* Nothing to print, should a template print it. */ -}}
+{{- return "" -}}

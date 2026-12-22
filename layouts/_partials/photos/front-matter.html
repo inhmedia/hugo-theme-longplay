@@ -1,0 +1,21 @@
+{{- /* The front matter of a file in the project, as it's written there, with its keys
+in small letters. An empty map when it can't be read. YAML, TOML and JSON.
+
+  partial "photos/front-matter.html" "content/party/index.md" */ -}}
+{{- $out := dict -}}
+{{- with try (os.ReadFile .) -}}
+  {{- with .Value -}}
+    {{- $text := replace . "\r\n" "\n" -}}
+    {{- $found := "" }}{{ $format := "" -}}
+    {{- with findRESubmatch `(?s)\A---[ \t]*\n(.*?)\n(?:---|\.\.\.)[ \t]*(?:\n|\z)` $text 1 }}{{ $found = index . 0 1 }}{{ $format = "yaml" }}{{ end -}}
+    {{- with findRESubmatch `(?s)\A\+\+\+[ \t]*\n(.*?)\n\+\+\+[ \t]*(?:\n|\z)` $text 1 }}{{ $found = index . 0 1 }}{{ $format = "toml" }}{{ end -}}
+    {{- with findRESubmatch `(?s)\A\s*(\{.*?\n\})[ \t]*(?:\n|\z)` $text 1 }}{{ $found = index . 0 1 }}{{ $format = "json" }}{{ end -}}
+    {{- with $found -}}
+      {{- $file := resources.FromString (printf "longplay/front-matter/%s.%s" (md5 .) $format) . -}}
+      {{- with try (transform.Unmarshal $file) -}}
+        {{- if and (not .Err) (reflect.IsMap .Value) }}{{ $out = partial "photos/small-keys.html" .Value }}{{ end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

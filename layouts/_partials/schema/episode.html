@@ -1,0 +1,32 @@
+{{- /* An episode, with its audio file and its guests.
+
+  partial "schema/episode.html" (dict "episode" $episode "id" $id "address" .Permalink "image" $url) */ -}}
+{{- $episode := .episode -}}
+{{- $home := absURL "" -}}
+{{- $locale := (partialCached "settings.html" "").locale -}}
+{{- $length := partial "period.html" $episode.duration -}}
+{{- $out := dict
+  "@type" "PodcastEpisode"
+  "@id" .id
+  "name" $episode.title
+  "url" .address
+  "description" $episode.description
+  "datePublished" ($episode.date.UTC.Format "2006-01-02T15:04:05.000Z")
+  "duration" $length
+  "inLanguage" $locale
+  "partOfSeries" (dict "@id" (printf "%s#podcast" $home))
+  "associatedMedia" (dict "@type" "AudioObject" "contentUrl" $episode.audio.url "encodingFormat" $episode.audio.type "contentSize" (string $episode.audio.bytes) "duration" $length)
+  "mainEntityOfPage" (dict "@id" (printf "%s#webpage" .address))
+-}}
+{{- with .image }}{{ $out = merge $out (dict "image" .) }}{{ end -}}
+{{- if isset $episode "number" }}{{ $out = merge $out (dict "episodeNumber" $episode.number) }}{{ end -}}
+{{- if isset $episode "season" }}{{ $out = merge $out (dict "partOfSeason" (dict "@type" "PodcastSeason" "seasonNumber" $episode.season)) }}{{ end -}}
+{{- $guests := slice -}}
+{{- range $episode.guests -}}
+  {{- $guest := dict "@type" "Person" "name" .name -}}
+  {{- with .role }}{{ $guest = merge $guest (dict "jobTitle" .) }}{{ end -}}
+  {{- with .url }}{{ $guest = merge $guest (dict "url" (partial "absolute.html" .)) }}{{ end -}}
+  {{- $guests = $guests | append $guest -}}
+{{- end -}}
+{{- with $guests }}{{ $out = merge $out (dict "contributor" .) }}{{ end -}}
+{{- return $out -}}

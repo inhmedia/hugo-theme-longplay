@@ -1,0 +1,11 @@
+{{- /* The way to a page from the home page, for structured data: a `name` and a whole
+address for each step. The home page and the 404 page have none. */ -}}
+{{- $out := slice -}}
+{{- if and (not .IsHome) (ne .Kind "404") -}}
+  {{- $out = slice (dict "name" (partialCached "settings.html" "").title "url" (absURL "")) -}}
+  {{- range .Ancestors.Reverse -}}
+    {{- if and (not .IsHome) .Permalink }}{{ $out = $out | append (dict "name" (partial "page-title.html" .) "url" .Permalink) }}{{ end -}}
+  {{- end -}}
+  {{- $out = $out | append (dict "name" (partial "page-title.html" .) "url" .Permalink) -}}
+{{- end -}}
+{{- return $out -}}

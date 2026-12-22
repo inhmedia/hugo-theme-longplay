@@ -1,0 +1,9 @@
+{{- /* The theme's Markdown templates that don't answer the probe through this page,
+in the format being printed, each as a map such as (dict "hook" "image" "words"
+"pictures"). Only the theme's templates answer it. */ -}}
+{{- $out := slice -}}
+{{- $printed := string (.RenderString "![probe](longplay:probe) [probe](longplay:probe)") -}}
+{{- range slice (dict "hook" "image" "words" "pictures") (dict "hook" "link" "words" "links") -}}
+  {{- if not (in $printed (printf "longplay:%s" .hook)) }}{{ $out = $out | append . }}{{ end -}}
+{{- end -}}
+{{- return $out -}}

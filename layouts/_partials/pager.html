@@ -1,0 +1,15 @@
+{{- /* One page of the episode list, or false on a page that has no list. Every caller
+gets the same one, because Hugo keeps the first.
+
+  $pager := partial "pager.html" . */ -}}
+{{- $out := false -}}
+{{- if and (eq .Kind "section") (eq .Section "episodes") -}}
+  {{- $pages := first 0 site.RegularPages -}}
+  {{- $all := eq .Path "/episodes" -}}
+  {{- range partialCached "episodes.html" "" -}}
+    {{- /* A folder in content/episodes/ with an _index.md lists its own. */ -}}
+    {{- if or $all (.page.IsDescendant $) }}{{ $pages = $pages | append .page }}{{ end -}}
+  {{- end -}}
+  {{- $out = .Paginate $pages -}}
+{{- end -}}
+{{- return $out -}}

@@ -1,0 +1,34 @@
+{{- /* The show's name and the header links. On the home page the name is the H1 and
+fills the width. */ -}}
+{{- $settings := partialCached "settings.html" "" -}}
+{{- $parts := partialCached "home-parts.html" "" -}}
+{{- $top := relURL "" -}}
+{{- $links := slice -}}
+{{- range $settings.nav -}}
+  {{- $part := strings.TrimPrefix (printf "%s#" $top) (string .href) -}}
+  {{- if or (eq $part (string .href)) (in $parts $part) }}{{ $links = $links | append . }}{{ end -}}
+{{- end -}}
+{{- $here := .RelPermalink -}}
+{{- with partial "pager.html" . }}{{ $here = partial "pager-url.html" . }}{{ end -}}
+{{- /* The name is sized by its length, so a longer or shorter one also fits. See .mast__name. */ -}}
+{{- $longest := 0 -}}
+{{- range split (replaceRE `\s+` " " $settings.title) " " }}{{ $longest = math.Max $longest (strings.RuneCount .) }}{{ end -}}
+<header class="mast{{ if not .IsHome }} mast--inner{{ end }} wrap">
+  {{- if .IsHome }}
+  <h1 class="mast__name" style="{{ printf "--chars:%d;--word:%d" (strings.RuneCount $settings.title) (int $longest) | safeCSS }}"><a href="{{ $top }}">{{ $settings.title }}</a></h1>
+  {{- else }}
+  <p class="mast__name"><a href="{{ $top }}">{{ $settings.title }}</a></p>
+  {{- end }}
+  <div class="mast__row">
+    {{- if .IsHome }}{{ with $settings.tagline }}
+    <p class="mast__line">{{ . }}</p>
+    {{- end }}{{ end }}
+    {{- with $links }}
+    <nav class="mast__nav" aria-label="Main">
+      {{- range . }}
+      <a href="{{ .href }}"{{ if eq (string .href) $here }} aria-current="page"{{ end }}>{{ .label }}</a>
+      {{- end }}
+    </nav>
+    {{- end }}
+  </div>
+</header>

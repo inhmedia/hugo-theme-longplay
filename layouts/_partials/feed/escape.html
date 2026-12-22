@@ -1,0 +1,5 @@
+{{- /* Text for XML: the five characters that mean something there, and without the
+control characters that XML doesn't allow. */ -}}
+{{- $text := replaceRE `[\x00-\x08\x0b\x0c\x0e-\x1f\x{fffe}\x{ffff}]` "" (string .) -}}
+{{- $text = replace (replace (replace $text "&" "&amp;") "<" "&lt;") ">" "&gt;" -}}
+{{- return replace (replace $text "\"" "&quot;") "'" "&apos;" -}}

@@ -1,0 +1,11 @@
+{{- /* One line: the owner, the footer links and the theme credit. */ -}}
+{{- $settings := partialCached "settings.html" "" -}}
+<footer class="foot wrap">
+  <span>{{ partial "owner-line.html" . }}</span>
+  {{- range $settings.footer }}
+  <a href="{{ .href }}">{{ .label }}</a>
+  {{- end }}
+  {{- if $settings.credit }}
+  <a href="https://pixelraider.com/themes/longplay/" rel="nofollow">Theme: Longplay by PixelRaider</a>
+  {{- end }}
+</footer>

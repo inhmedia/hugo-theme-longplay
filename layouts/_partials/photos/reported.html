@@ -1,0 +1,6 @@
+{{- /* Notes that this build has stopped for the file Hugo publishes at an address
+(photos/address.html), so that photos/check-built.html doesn't stop for it again
+when it finds it in the folder the build writes into.
+
+  partial "photos/reported.html" "/party/a.jpg" */ -}}
+{{- hugo.Store.SetInMap "longplay reported" . (partialCached "photos/build.html" "build") -}}

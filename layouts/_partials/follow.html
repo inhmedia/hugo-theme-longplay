@@ -1,0 +1,33 @@
+{{- /* Where to follow the show, and who hosts it. "full" shows all of each host's bio,
+for the About page.
+
+  partial "follow.html" (dict "full" true) */ -}}
+{{- $settings := partialCached "settings.html" "" -}}
+{{- $full := .full -}}
+{{- if or $settings.follow $settings.hosts }}
+<section class="follow">
+  <div class="wrap follow__grid">
+    {{- with $settings.follow }}
+    <div id="follow">
+      <h2>Follow the show</h2>
+      <ul class="apps">
+        {{- range . }}
+        <li><a href="{{ .href }}">{{ .label }}</a></li>
+        {{- end }}
+      </ul>
+    </div>
+    {{- end }}
+    {{- with $settings.hosts }}
+    <div class="hosts" id="hosts">
+      <h2>{{ cond (gt (len .) 1) "Your hosts" "Your host" }}</h2>
+      {{- range . }}
+      <div>
+        <h3>{{ if .url }}<a href="{{ .url }}">{{ .name }}</a>{{ else }}{{ .name }}{{ end }}</h3>
+        <p>{{ .bio }}{{ if and $full .more }} {{ .more }}{{ end }}</p>
+      </div>
+      {{- end }}
+    </div>
+    {{- end }}
+  </div>
+</section>
+{{- end -}}

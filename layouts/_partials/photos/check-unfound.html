@@ -1,0 +1,35 @@
+{{- /* A folder with a page that Hugo doesn't find by its name, such as one written with
+a decomposed accent ("e" and U+0302 for "ê"), which macOS disks keep. Each of its
+index files decides, in any language and content format: its own front matter, or
+the cascade when it says nothing. Files of a kind that isn't a photo's are left out
+of the question, and an SVG is only when it has neither the place nor the camera in
+it. A compressed drawing (.svgz) can't be read, so it counts as a photo.
+
+  partial "photos/check-unfound.html" (dict "folder" "content/Fête" "names" $names) */ -}}
+{{- $formats := `md|mdown|markdown|html?|ad|adoc|asciidoc|org|pandoc|pdc|rst` -}}
+{{- $safe := printf `(?i)\.(%s|pdf|txt|csv|json|xml|ya?ml|toml|svg|css|js|mp3|m4a|aac|ogg|oga|opus|wav|flac|mp4|m4v|webm|vtt|srt|zip)$` $formats -}}
+{{- $indexes := slice }}{{ $photos := slice -}}
+{{- range .names -}}
+  {{- if findRE (printf `(?i)^_?index(\.[^./]+)?\.(%s)$` $formats) . 1 -}}
+    {{- $indexes = $indexes | append . -}}
+  {{- else if and (findRE `(?i)\.svgz?$` . 1) (partial "photos/camera-data.html" (dict "name" . "bytes" (os.ReadFile (path.Join $.folder .)))) -}}
+    {{- $photos = $photos | append . -}}
+  {{- else if and (not (findRE $safe . 1)) (not (hasPrefix . ".")) (not (os.Stat (path.Join $.folder .)).IsDir) -}}
+    {{- $photos = $photos | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- $stopped := false -}}
+{{- if $photos -}}
+  {{- $cascade := eq (partial "yes-or-no.html" site.Home.Params.build.publishresources) "false" -}}
+  {{- range $indexes -}}
+    {{- $file := path.Join $.folder . -}}
+    {{- $front := partial "photos/front-matter.html" $file -}}
+    {{- $own := partial "photos/own-build.html" $front -}}
+    {{- /* A draft isn't built. With --buildDrafts, Hugo finds it by name. */ -}}
+    {{- $draft := eq (partial "yes-or-no.html" $front.draft) "true" -}}
+    {{- if and (not $stopped) (not $draft) (or (eq $own "published") (and (eq $own "") (not $cascade))) -}}
+      {{- partial "photos/stop.html" (dict "file" $file "photos" $photos) -}}
+      {{- $stopped = true -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}

@@ -1,0 +1,34 @@
+{{- /* The words for a stop: what kind of file it is ("noun"), what the build found in
+it ("what", from photos/camera-file.html or photos/camera-data.html) and, for a
+drawing or a sidecar, what to do ("fix", without its period). A picture Hugo can
+make copies of is a "picture", and a raw file or one Hugo can't copy is a "file":
+the caller says where those go. The Astro version has the same words, in
+src/lib/camera-data.ts.
+
+  partial "photos/words.html" (dict "name" "map.svg" "found" "inside") */ -}}
+{{- $found := .found -}}
+{{- $noun := "file" -}}
+{{- if findRE `(?i)\.svgz?$` .name 1 }}{{ $noun = "drawing" -}}
+{{- else if findRE `(?i)\.xmp$` .name 1 }}{{ $noun = "sidecar file" -}}
+{{- else if and (ne $found "raw") (findRE `(?i)\.(jpe?g|jpe|jfif|png|apng|webp|gif|tiff?|avif|jxl)$` .name 1) }}{{ $noun = "picture" }}{{ end -}}
+{{- $what := "has camera or location data in it" -}}
+{{- $fix := "" -}}
+{{- if eq $found "raw" }}{{ $noun = "raw file from a camera" }}{{ $what = "says which camera took it" }}{{ end -}}
+{{- if eq $found "packed" }}{{ $what = "has metadata in it that the build can't read" }}{{ end -}}
+{{- if eq $noun "sidecar file" -}}
+  {{- if ne $found "packed" }}{{ $what = "has the place or the camera in it" }}{{ end -}}
+  {{- $fix = "Delete it, or save it again without that data" -}}
+{{- else if eq $noun "drawing" -}}
+  {{- if not (in (slice "camera" "inside" "unreadable" "packed") $found) }}{{ $found = "camera" }}{{ end -}}
+  {{- $what = index (dict
+    "camera" "has the place or the camera in its metadata"
+    "inside" "holds a photo with the place or the camera in it"
+    "unreadable" "holds a picture that the build can't read"
+    "packed" "is compressed, so the build can't read what is in it") $found -}}
+  {{- $fix = index (dict
+    "camera" "Save it again without that data"
+    "inside" "Save it again without that data"
+    "unreadable" "Save it again without that picture"
+    "packed" "Save it as a plain .svg file instead, without the place or the camera in it") $found -}}
+{{- end -}}
+{{- return dict "noun" $noun "what" $what "fix" $fix -}}

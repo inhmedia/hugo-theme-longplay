@@ -1,0 +1,41 @@
+{{- /* The podcast feed: what you submit to Apple Podcasts, Spotify and the rest.
+Apple's list of tags: https://podcasters.apple.com/support/823-podcast-requirements */ -}}
+{{- partial "photos/later.html" . -}}
+{{- $settings := partialCached "settings.html" "" -}}
+{{- $home := absURL "" -}}
+{{- $feed := absURL "podcast.xml" -}}
+{{- $picture := "" -}}
+{{- with partialCached "artwork.html" "" }}{{ $picture = (partial "photos/square.html" (dict "image" . "size" 3000 "as" "jpg q90")).Permalink }}{{ end -}}
+{{- $tags := slice
+  (slice "title" $settings.title)
+  (slice "description" $settings.description)
+  (slice "link" $home)
+  (slice "atom:link" "" "href" $feed "rel" "self" "type" "application/rss+xml")
+  (slice "language" $settings.locale)
+  (slice "copyright" (partial "owner-line.html" .))
+-}}
+{{- /* @astrojs/rss names the content namespace only when there are episodes. */ -}}
+{{- $content := cond (gt (len (partialCached "episodes.html" "")) 0) ` xmlns:content="http://purl.org/rss/1.0/modules/content/"` "" -}}
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"{{ $content }} xmlns:atom="http://www.w3.org/2005/Atom" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel>
+{{- range $tags }}{{ partial "feed/tag.html" . }}{{ end -}}
+{{- with $picture -}}
+  {{- /* Not the channel's own title, so without the spaces around it, as in the Astro version. */ -}}
+  <image>{{ partial "feed/tag.html" (slice "url" .) }}{{ partial "feed/tag.html" (slice "title" (strings.TrimSpace $settings.title)) }}{{ partial "feed/tag.html" (slice "link" $home) }}</image>
+{{- end -}}
+{{- partial "feed/tag.html" (slice "itunes:author" (partial "names.html" $settings.hosts | default $settings.owner.name)) -}}
+<itunes:owner>{{ partial "feed/tag.html" (slice "itunes:name" $settings.owner.name) }}{{ partial "feed/tag.html" (slice "itunes:email" $settings.owner.email) }}</itunes:owner>
+{{- partial "feed/tag.html" (slice "itunes:type" $settings.type) -}}
+{{- partial "feed/tag.html" (slice "itunes:explicit" $settings.explicit) -}}
+{{- partial "feed/tag.html" (slice "itunes:image" "" "href" $picture) -}}
+{{- with $settings.category -}}
+  {{- $category := . -}}
+  {{- with strings.TrimSpace .name -}}
+    {{- $text := partial "feed/escape.html" . -}}
+    {{- with partial "feed/tag.html" (slice "itunes:category" "" "text" $category.sub) }}<itunes:category text="{{ $text }}">{{ . }}</itunes:category>{{ else }}<itunes:category text="{{ $text }}"/>{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- if $settings.moved }}{{ partial "feed/tag.html" (slice "itunes:new-feed-url" $feed) }}{{ end -}}
+{{- partial "feed/tag.html" (slice "podcast:guid" $settings.guid) -}}
+{{- range $settings.hosts }}{{ partial "feed/tag.html" (slice "podcast:person" .name "role" "host" "href" (partial "absolute.html" .url)) }}{{ end -}}
+{{- range partialCached "episodes.html" "" }}{{ partial "check-hooks.html" (dict "page" .page "format" "podcast") }}{{ partial "feed/item.html" . }}{{ end -}}
+</channel></rss>

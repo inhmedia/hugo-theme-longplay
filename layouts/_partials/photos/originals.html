@@ -1,0 +1,19 @@
+{{- /* The original photos Hugo would publish if a template asked for their
+addresses, so that photos/printed.html can find one in what a page prints: each
+file beside a page and each one in assets/ that photos/private.html keeps off the
+site. Maps the address photos/address.html gives to the photo's name.
+
+  partialCached "photos/originals.html" "" "originals" */ -}}
+{{- $map := newScratch -}}
+{{- range site.Pages -}}
+  {{- $page := . -}}
+  {{- range .Resources -}}
+    {{- if and (ne .ResourceType "page") (partial "photos/private.html" .) -}}
+      {{- $map.SetInMap "at" (partial "photos/address.html" (dict "page" $page "file" .)) (path.Base .Name) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- range resources.Match "**" -}}
+  {{- if partial "photos/private.html" . }}{{ $map.SetInMap "at" (partial "photos/address.html" (dict "file" .)) (path.Base .Name) }}{{ end -}}
+{{- end -}}
+{{- return $map.Get "at" | default dict -}}

@@ -1,0 +1,28 @@
+{{- /* HTML with every link and picture address written out in full, for people reading
+it away from the site: href, src, poster and srcset. Only tags are changed, and
+the addresses come out in double quotes.
+
+  partial "absolute-links.html" (dict "html" $notes "page" .Permalink) */ -}}
+{{- $page := urls.Parse .page -}}
+{{- $html := .html -}}
+{{- range $tag := uniq (findRE `(?i)<[a-z][^\s>]*(?:\s+[^\s=>]+(?:=(?:"[^"]*"|'[^']*'))?)*\s*/?>` $html) -}}
+  {{- $new := $tag -}}
+  {{- range $found := findRESubmatch `(\s(?:href|src|poster|srcset)=)(?:"([^"]*)"|'([^']*)')` $tag -}}
+    {{- $value := print (index $found 2) (index $found 3) -}}
+    {{- $parts := slice $value -}}
+    {{- $isSet := hasSuffix (index $found 1) "srcset=" -}}
+    {{- if $isSet }}{{ $parts = split (replaceRE `,\s+` "\n" $value) "\n" }}{{ end -}}
+    {{- $full := slice -}}
+    {{- range $parts -}}
+      {{- $address := . }}{{ $size := "" -}}
+      {{- if $isSet }}{{ $address = replaceRE `^(\S+).*$` "$1" . }}{{ $size = strings.TrimPrefix $address . }}{{ end -}}
+      {{- with try ($page.ResolveReference (urls.Parse (replace $address "&amp;" "&"))) -}}
+        {{- with .Value }}{{ $address = replace .String "&" "&amp;" }}{{ end -}}
+      {{- end -}}
+      {{- $full = $full | append (print $address $size) -}}
+    {{- end -}}
+    {{- $new = replace $new (index $found 0) (print (index $found 1) "\"" (replace (delimit $full ", ") "\"" "&quot;") "\"") -}}
+  {{- end -}}
+  {{- if ne $new $tag }}{{ $html = replace $html $tag $new }}{{ end -}}
+{{- end -}}
+{{- return $html -}}

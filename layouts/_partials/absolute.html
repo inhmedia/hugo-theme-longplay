@@ -1,0 +1,9 @@
+{{- /* A whole address, for the feed, structured data and shared links. */ -}}
+{{- $url := string (partial "href.html" .) -}}
+{{- if and (hasPrefix $url "/") (not (hasPrefix $url "//")) -}}
+  {{- $site := urls.Parse (absURL "") -}}
+  {{- $url = printf "%s://%s%s" $site.Scheme $site.Host (partial "url-path.html" $url) -}}
+{{- else if and $url (not (findRE `^([a-zA-Z][a-zA-Z0-9+.-]*:|//)` $url 1)) -}}
+  {{- $url = ((urls.Parse (absURL "")).ResolveReference (urls.Parse $url)).String -}}
+{{- end -}}
+{{- return $url -}}

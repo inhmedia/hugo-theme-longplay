@@ -1,0 +1,18 @@
+{{- /* What a page's own front matter says about publishing the files beside it: "kept"
+when every build setting in it has "publishResources: false", "published" when one
+hasn't, and "" when it has none, so the cascade decides. Hugo also takes build from
+params, and _build is its older name.
+
+  partial "photos/own-build.html" $frontMatter */ -}}
+{{- $out := "" -}}
+{{- $params := cond (reflect.IsMap .params) .params dict -}}
+{{- range slice .build ._build $params.build $params._build -}}
+  {{- if reflect.IsMap . -}}
+    {{- if eq (partial "yes-or-no.html" .publishresources) "false" -}}
+      {{- if ne $out "published" }}{{ $out = "kept" }}{{ end -}}
+    {{- else -}}
+      {{- $out = "published" -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

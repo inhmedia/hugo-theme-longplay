@@ -1,0 +1,3 @@
+{{- /* What to call an audio file of this type in "Download MP3". */ -}}
+{{- $names := dict "audio/mpeg" "MP3" "audio/x-m4a" "M4A" "audio/aac" "AAC" "audio/ogg" "OGG" "audio/wav" "WAV" -}}
+{{- return (index $names . | default "audio") -}}

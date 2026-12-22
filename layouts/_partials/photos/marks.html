@@ -1,0 +1,17 @@
+{{- /* The first eight copies of a mark that lie whole inside the ranges: where each
+starts, which copy it is, and the part of the file after it, up to the next copy or
+the end.
+
+  partial "photos/marks.html" (dict "text" $bytes "mark" "Exif" "ranges" $ranges) */ -}}
+{{- $out := slice }}{{ $size := len .mark }}{{ $at := 0 -}}
+{{- range $i, $part := split .text .mark -}}
+  {{- if $i -}}
+    {{- $start := $at }}{{ $inside := false -}}
+    {{- range $.ranges }}{{ if and (ge $start .from) (le (add $start $size) .to) }}{{ $inside = true }}{{ end }}{{ end -}}
+    {{- if $inside }}{{ $out = $out | append (dict "at" $start "copy" $i "part" $part) }}{{ end -}}
+    {{- if eq (len $out) 8 }}{{ break }}{{ end -}}
+    {{- $at = add $at $size -}}
+  {{- end -}}
+  {{- $at = add $at (len $part) -}}
+{{- end -}}
+{{- return $out -}}

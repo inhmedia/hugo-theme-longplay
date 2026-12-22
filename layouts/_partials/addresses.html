@@ -1,0 +1,8 @@
+{{- /* The address of every page on the site, from the site's root, and the old
+addresses that lead to one. */ -}}
+{{- $out := slice (relURL "") -}}
+{{- range site.Pages -}}
+  {{- with .RelPermalink }}{{ $out = $out | append . }}{{ end -}}
+  {{- range .Aliases }}{{ $out = $out | append (printf "%s/" (strings.TrimSuffix "/" (relURL (strings.TrimPrefix "/" .)))) }}{{ end -}}
+{{- end -}}
+{{- return $out -}}

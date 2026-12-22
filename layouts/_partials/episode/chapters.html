@@ -1,0 +1,28 @@
+{{- /* An episode's chapters in order, with `at` in seconds and a `title`. Returns
+`chapters`, `stops` and `warnings`.
+
+  partial "episode/chapters.html" (dict "chapters" .Params.chapters "duration" 134) */ -}}
+{{- $chapters := slice }}{{ $stops := slice }}{{ $warnings := slice -}}
+{{- $list := .chapters -}}
+{{- if reflect.IsMap $list }}{{ $list = slice $list }}{{ end -}}
+{{- if and $list (not (reflect.IsSlice $list)) -}}
+  {{- $stops = $stops | append "chapters: Write each chapter with a time and a title, such as { at: \"2:14\", title: Hauling out }." -}}
+  {{- $list = slice -}}
+{{- end -}}
+{{- range $i, $chapter := $list -}}
+  {{- $chapter = cond (reflect.IsMap $chapter) $chapter dict -}}
+  {{- $title := partial "text.html" $chapter.title -}}
+  {{- $time := partial "seconds.html" $chapter.at -}}
+  {{- if not (partial "text.html" $chapter.at) -}}
+    {{- $stops = $stops | append (printf "chapters: number %d has no time. Add at, such as at: \"2:14\"." (add $i 1)) -}}
+  {{- else if $time.error -}}
+    {{- $stops = $stops | append (printf "chapters: %s" $time.error) -}}
+  {{- else if not $title -}}
+    {{- $warnings = $warnings | append (printf "chapters: number %d has no title, so it's left out." (add $i 1)) -}}
+  {{- else if and $.duration (ge $time.seconds $.duration) -}}
+    {{- $stops = $stops | append (printf "chapters: The chapter \"%s\" starts after the episode ends. Check its time and the duration." $title) -}}
+  {{- else -}}
+    {{- $chapters = $chapters | append (dict "at" $time.seconds "title" $title) -}}
+  {{- end -}}
+{{- end -}}
+{{- return dict "chapters" (sort $chapters "at") "stops" $stops "warnings" $warnings -}}

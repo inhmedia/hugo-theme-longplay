@@ -1,0 +1,27 @@
+{{- /* What the first 16 pictures an SVG keeps inside it as data: addresses have:
+"inside" when one has the place or the camera in it, "unreadable" when one can't be
+read or has metadata packed so that it can't be, and "" when none has. An SVG inside
+is read the same way. A browser reads the type and "base64" in any case. The Astro
+version does the same in src/lib/camera-data.ts.
+
+  partial "photos/inside.html" $bytes */ -}}
+{{- $out := "" -}}
+{{- range findRESubmatch `(?i)data:image/([\w+.-]+)(?:;[\w.+=-]*)*;base64,([A-Za-z0-9+/=\t\n\f\r ]+)` . 16 -}}
+  {{- if not $out -}}
+    {{- $name := cond (eq (lower (index . 1)) "svg+xml") "inside.svg" "" -}}
+    {{- $data := replaceRE `[\t\n\f\r ]` "" (index . 2) -}}
+    {{- if or (not (findRE `^[A-Za-z0-9+/]*={0,2}$` $data 1)) (ne (mod (len $data) 4) 0) -}}
+      {{- $out = "unreadable" -}}
+    {{- else -}}
+      {{- with try (base64Decode $data) -}}
+        {{- if .Err -}}
+          {{- $out = "unreadable" -}}
+        {{- else -}}
+          {{- $found := partial "photos/camera-data.html" (dict "name" $name "bytes" .Value) -}}
+          {{- if in (slice "camera" "inside") $found }}{{ $out = "inside" }}{{ else if $found }}{{ $out = "unreadable" }}{{ end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

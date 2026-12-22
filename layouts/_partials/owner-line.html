@@ -1,0 +1,4 @@
+{{- /* "© 2026 Ask the Ferryman", for the footer and the feed: Hugo's own copyright
+setting, or the year of the build and the owner's name. */ -}}
+{{- $settings := partialCached "settings.html" "" -}}
+{{- return (partial "text.html" site.Copyright | default (printf "© %d %s" (now.In (time.AsTime "2026-01-01").Location).Year $settings.owner.name)) -}}

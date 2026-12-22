@@ -1,0 +1,10 @@
+{{- /* Runs the photo checks from a file the theme writes besides its pages, for a site
+whose own baseof.html takes the place of the theme's: photos/checks.html, and
+photos/check-all.html when no page of this build has been through the theme's
+baseof.html. Where the theme's runs, this costs two looks.
+
+  partial "photos/later.html" . */ -}}
+{{- partialCached "photos/checks.html" . "checks" -}}
+{{- if ne (hugo.Store.Get "longplay baseof") (partialCached "photos/build.html" "build") -}}
+  {{- partialCached "photos/check-all.html" . "all" -}}
+{{- end -}}

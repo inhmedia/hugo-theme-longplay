@@ -1,0 +1,40 @@
+{{- /* Every complete episode, newest first. On one day, the later season and the higher
+number come first, unless `weight` says otherwise. Also checks what podcast apps know
+an episode by: two can't have the same id. Audio is compared as written, as in the
+Astro version.
+
+  $episodes := partialCached "episodes.html" "" */ -}}
+{{- $list := slice -}}
+{{- range where site.RegularPages "Section" "episodes" -}}
+  {{- with partialCached "episode.html" . .Path -}}
+    {{- if .complete -}}
+      {{- /* One text to sort by, smallest first. Numbers that count down are taken from a larger one. */ -}}
+      {{- $order := printf "%012d %07d %016d %016d %s"
+        (sub 100000000000 .date.Unix)
+        (cond (eq .page.Weight 0) 9999999 (add .page.Weight 1000000))
+        (sub 1000000000000000 (.season | default 0))
+        (sub 1000000000000000 (.number | default 0))
+        .page.Path
+      -}}
+      {{- $list = $list | append (merge . (dict "order" $order "audioAddress" (partial "text.html" .page.Params.audio) "podcastId" (.guid | default .page.Permalink))) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $list = sort $list "order" -}}
+
+{{- range $key := slice "podcastId" "audioAddress" -}}
+  {{- /* Not with merge or group, which take "Abc" and "abc" for one id. */ -}}
+  {{- $names := newScratch -}}
+  {{- range $list }}{{ $names.Add (index . $key) (slice (printf "\"%s\"" .id)) }}{{ end -}}
+  {{- range $shared, $ids := $names.Values -}}
+    {{- if gt (len $ids) 1 -}}
+      {{- $ids = delimit $ids ", " " and " -}}
+      {{- if eq $key "podcastId" -}}
+        {{- errorf "Longplay: Episodes %s have the same guid, %s. Podcast apps would show only one of them." $ids $shared -}}
+      {{- else -}}
+        {{- warnf "Longplay: Episodes %s have the same audio, %s. That's fine for a rerun." $ids $shared -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $list -}}

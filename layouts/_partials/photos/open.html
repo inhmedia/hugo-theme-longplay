@@ -1,0 +1,14 @@
+{{- /* A picture ready to resize, the right way up, or false when Hugo can't read it: an
+HEIC photo, one that's only named .jpg, an empty file or a damaged one. The caller
+says so, and names the file.
+
+  partial "photos/open.html" $file */ -}}
+{{- $out := false -}}
+{{- if in (slice "jpeg" "png" "webp" "gif" "bmp" "tiff") .MediaType.SubType -}}
+  {{- $file := . -}}
+  {{- /* A damaged file can still have a size. Only resizing it tells. */ -}}
+  {{- with try ($file.Resize "16x") -}}
+    {{- if not .Err }}{{ $out = partial "compat/upright.html" $file }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

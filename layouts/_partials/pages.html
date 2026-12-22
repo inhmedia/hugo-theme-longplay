@@ -1,0 +1,18 @@
+{{- /* The pages search engines get: not the ones marked noindex, episodes that aren't
+complete, or pages without a title. Says which have no title.
+
+  $pages := partialCached "pages.html" "" */ -}}
+{{- $out := slice -}}
+{{- range site.Pages -}}
+  {{- if and .Permalink (in (slice "home" "section" "page") .Kind) (not (partial "switch.html" .Params.noindex)) (not .Sitemap.Disable) -}}
+    {{- $listed := true -}}
+    {{- if and (eq .Kind "page") (eq .Section "episodes") -}}
+      {{- $listed = (partialCached "episode.html" . .Path).complete -}}
+    {{- else if and (eq .Kind "page") (not (partial "text.html" (.Title | default .Params.title))) -}}
+      {{- warnf "Longplay: %s: add a title. Without it, the page isn't in the sitemap or llms.txt." (partial "file-name.html" .) -}}
+      {{- $listed = false -}}
+    {{- end -}}
+    {{- if $listed }}{{ $out = $out | append . }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

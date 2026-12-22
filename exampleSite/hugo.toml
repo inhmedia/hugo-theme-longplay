@@ -1,0 +1,155 @@
+# Longplay example site: Ask the Ferryman, a fictional podcast. Copy this file to
+# your site's folder and change it. Everything about the show is here: its name,
+# what podcast apps need to know, the hosts, where to follow it, and the links in
+# the header and footer. Episodes are in content/episodes/.
+#
+# To run the example from inside the theme's folder:
+#   hugo server --source exampleSite --themesDir ../..
+
+# The site's address. It's in the feed and in every episode's id, so set it
+# before you give the feed to podcast apps.
+baseURL = "https://ferryman.example/"
+# The show's name. Fills the width of the home page, and is the title in podcast apps.
+title = "Ask the Ferryman"
+theme = "longplay"
+
+# Hugo doesn't take the next seven settings from a theme, so they have to be here.
+# robots.txt with the address of the sitemap.
+enableRobotsTXT = true
+# The theme has no pages for tags and categories.
+disableKinds = ["taxonomy", "term"]
+# An episode or page with a date still to come is published with the next build,
+# as in the Astro version. Without this line, Hugo leaves it out until a build on
+# or after that date. "draft: true" holds one back.
+buildFuture = true
+# Keeps Hugo from writing a settings file for code editors into assets/.
+[build]
+  noJSConfigInAssets = true
+
+# The feed is made by "podcast".
+[outputs]
+  home = ["html", "podcast", "llms"]
+  section = ["html"]
+
+# Episodes on each page of /episodes/. The next pages are /episodes/2/ and so on.
+[pagination]
+  pagerSize = 20
+  path = ""
+  disableAliases = true
+
+# A link written as www.example.com in show notes goes to http://, as in the Astro
+# version.
+[markup.goldmark.extensions]
+  linkifyProtocol = "http"
+
+# Keeps your original photos off the site. A phone writes the place into them.
+# The resized copies the theme makes don't have it.
+[[cascade]]
+  [cascade.build]
+    publishResources = false
+
+[params]
+  # The line under the name on the home page.
+  tagline = "Interviews with people who work on the water. New episodes every other Thursday."
+  # The home page's title tag, 60 characters or fewer. The show's name is used without it.
+  homeTitle = "Ask the Ferryman: a podcast about working on the water"
+  # What the show is about. Used in the feed, and as the meta description for pages without their own.
+  description = "Interviews with people who work on the water, including harbor pilots, lock keepers and ferry captains. Hosted by Odile Marsh and Tam Reyes."
+  # The show's language, such as "en-US" or "de". For another language than
+  # English, also set defaultContentLanguage at the top of this file. The names
+  # of months come from there.
+  locale = "en-US"
+  # Write "17 December" instead of "December 17". Leave it out for the usual order in your language.
+  dayFirst = true
+  # The text beside the transcript lines on the home page.
+  transcripts = "Each episode has a full transcript with speaker names. Click a line to hear it from there."
+  # A line under the player on every episode, such as who edits the show. None if left out.
+  playerNote = "Demo audio: harbor sounds, no speech."
+  # Set to false to remove "Theme: Longplay by PixelRaider" from the footer.
+  credit = true
+
+  # What podcast apps need to know.
+  [params.podcast]
+    # Show artwork: a file in assets/. A square JPG or PNG, 1400 to 3000 pixels,
+    # with no transparency. Also the cover of episodes without one.
+    artwork = "artwork.png"
+    # Whether the show has explicit language or content. An episode can set its own.
+    explicit = false
+    # "episodic": newest first. "serial": apps play it from the first episode.
+    type = "episodic"
+    # The show's podcast:guid, if it already has one.
+    # guid = "917393e3-1b1e-5cef-ace4-edaa54e1f810"
+    # Set to true after moving a show here from another host, so Apple Podcasts keeps the new feed address.
+    # moved = true
+
+    # One of Apple's categories, and a subcategory if you like. Other apps use the same list:
+    # https://podcasters.apple.com/support/1691-apple-podcasts-categories
+    [params.podcast.category]
+      name = "Society & Culture"
+      sub = "Documentary"
+
+    # Who owns the show. The name is also in the footer. The email is optional, and only ever printed in the feed.
+    [params.podcast.owner]
+      name = "Ask the Ferryman"
+      # email = "hello@example.com"
+
+  # The picture shown when a page is shared: a file in static/, 1200 by 630, or a
+  # picture in assets/, which is cut to that size. A photo goes in assets/: the
+  # build stops for one in static/ with camera or location data in it.
+  [params.defaultImage]
+    src = "/og-default.png"
+    alt = "Ask the Ferryman, beside a record in a sleeve with a striped buoy on it"
+
+  # The hosts. bio is a line about their work, more is added to it on the About page.
+  # url is their own site or profile, if they have one.
+  [[params.hosts]]
+    name = "Odile Marsh"
+    bio = "Ran the Tuesday crossing for nine years."
+    more = "Odile joined the island ferry as a deckhand, became mate, and then was captain until 2024. On the show, Odile books the guests and plans the interviews."
+  [[params.hosts]]
+    name = "Tam Reyes"
+    bio = "Radio producer."
+    more = "Tam made a weekly harbor program for local radio for twelve years. On the show, Tam edits the recordings and checks the transcripts."
+
+  # Where to follow the show. The demo links to each app's front page. Replace
+  # these with your show's page in each one.
+  [[params.follow]]
+    label = "Apple Podcasts"
+    href = "https://podcasts.apple.com/"
+  [[params.follow]]
+    label = "Spotify"
+    href = "https://open.spotify.com/"
+  [[params.follow]]
+    label = "Pocket Casts"
+    href = "https://pocketcasts.com/"
+  [[params.follow]]
+    label = "Overcast"
+    href = "https://overcast.fm/"
+  [[params.follow]]
+    label = "RSS feed"
+    href = "/podcast.xml"
+
+  # The header links. A link to a part of the home page that isn't there is left out.
+  [[params.nav]]
+    label = "Episodes"
+    href = "/episodes/"
+  [[params.nav]]
+    label = "Transcripts"
+    href = "/#transcripts"
+  [[params.nav]]
+    label = "Hosts"
+    href = "/about/"
+  [[params.nav]]
+    label = "Follow"
+    href = "/#follow"
+
+  # The footer links.
+  [[params.footer]]
+    label = "Contact"
+    href = "/contact/"
+  [[params.footer]]
+    label = "Suggest a guest"
+    href = "/suggest-a-guest/"
+  [[params.footer]]
+    label = "Privacy"
+    href = "/privacy/"

@@ -1,0 +1,22 @@
+{{- /* What every page has: the head, the show's name with the header links, and the
+footer. The photo checks run once for each build, and for each page its templates
+for Markdown and its content. photos/later.html looks for the note that this ran. */ -}}
+{{- hugo.Store.Set "longplay baseof" (partialCached "photos/build.html" "build") -}}
+{{- partialCached "photos/checks.html" . "checks" -}}
+{{- partialCached "check-pages.html" . -}}
+{{- partial "check-hooks.html" (dict "page" . "format" "html") -}}
+{{- partialCached "photos/check-printed.html" . "printed" .Path -}}
+<!doctype html>
+<html lang="{{ (partialCached "settings.html" "").locale }}">
+  <head>
+    {{ partial "head.html" . }}
+  </head>
+  <body>
+    <a class="skip" href="#main">{{ cond (and .IsHome (in (partialCached "home-parts.html" "") "latest")) "Skip to the latest episode" "Skip to content" }}</a>
+    {{ partial "masthead.html" . }}
+    <main id="main" tabindex="-1">
+      {{ block "main" . }}{{ end }}
+    </main>
+    {{ partial "footer.html" . }}
+  </body>
+</html>

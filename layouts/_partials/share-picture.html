@@ -1,0 +1,45 @@
+{{- /* The picture for shared links, from params.defaultImage: its whole address and
+size. A picture in assets/ is published as a copy of 1200 by 630, without the camera
+or the place. A smaller one is cut to that shape at its own size, not enlarged, as
+shareSize in the Astro version's pictures.ts does. One in static/ is published as it is, so photos/check-static.html makes
+sure it has neither. Other addresses are taken as they are.
+
+  partialCached "share-picture.html" "" */ -}}
+{{- $src := (partialCached "settings.html" "").defaultImage.src -}}
+{{- $out := dict "url" "" "width" 1200 "height" 630 -}}
+{{- with $src -}}
+  {{- $out = merge $out (dict "url" (partial "absolute.html" .)) -}}
+  {{- if not (findRE `^([a-zA-Z][a-zA-Z0-9+.-]*:|//)` . 1) -}}
+    {{- $name := strings.TrimPrefix "/" (replaceRE `[?#].*$` "" .) -}}
+    {{- $file := false -}}
+    {{- with resources.Get $name }}{{ if not (os.Stat (path.Join "assets" $name)).IsDir }}{{ $file = . }}{{ end }}{{ end -}}
+    {{- with $file -}}
+      {{- with partial "photos/open.html" . -}}
+        {{- $w := 1200 }}{{ $h := 630 -}}
+        {{- if or (lt .Width 1200) (lt .Height 630) -}}
+          {{- if gt (mul .Width 630) (mul .Height 1200) -}}
+            {{- $w = int (math.Max 1 (div (mul .Height 1200) 630)) }}{{ $h = .Height -}}
+          {{- else -}}
+            {{- $w = .Width }}{{ $h = int (math.Max 1 (div (mul .Width 630) 1200)) -}}
+          {{- end -}}
+        {{- end -}}
+        {{- $copy := .Fill (printf "%dx%d Center jpg q82" $w $h) -}}
+        {{- $out = dict "url" $copy.Permalink "width" $copy.Width "height" $copy.Height -}}
+      {{- else -}}
+        {{- warnf "Longplay: in hugo.toml, params.defaultImage.src: Hugo can't read assets/%s as a picture, so shared links have none. Save it as a JPG or PNG." $name -}}
+        {{- $out = merge $out (dict "url" "") -}}
+      {{- end -}}
+    {{- else -}}
+      {{- $static := path.Join "static" $name -}}
+      {{- if fileExists $static -}}
+        {{- with try ((resources.FromString (printf "longplay/share/%s" $name) (os.ReadFile $static)).Width) -}}
+          {{- with .Value }}{{ $out = merge $out (dict "width" .) }}{{ end -}}
+        {{- end -}}
+        {{- with try ((resources.FromString (printf "longplay/share/%s" $name) (os.ReadFile $static)).Height) -}}
+          {{- with .Value }}{{ $out = merge $out (dict "height" .) }}{{ end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

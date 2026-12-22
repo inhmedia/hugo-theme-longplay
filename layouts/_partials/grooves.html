@@ -1,0 +1,20 @@
+{{- /* The radius of every groove on the record, from the edge in, on a disc 200 units
+wide. A chapter takes up as much of the record as it does of the episode, and the
+grooves nearest a change of chapter are left out so the bands show.
+
+  partial "grooves.html" (dict "chapters" $chapters "duration" 134) */ -}}
+{{- $edge := 97 }}{{ $label := 36 }}{{ $groove := 1.15 -}}
+{{- $duration := float .duration -}}
+{{- $pieces := partial "spans.html" . -}}
+{{- /* With dozens of chapters a full gap would leave no grooves at all. */ -}}
+{{- $gap := math.Min 0.78 (div 15.0 (len $pieces)) -}}
+{{- $starts := slice -}}
+{{- range $pieces }}{{ if gt .from 0 }}{{ $starts = $starts | append (mul (div .from $duration) (sub $edge $label)) }}{{ end }}{{ end -}}
+{{- $out := slice -}}
+{{- range seq 0 (int (div (sub $edge $label) $groove)) -}}
+  {{- $depth := mul . $groove -}}
+  {{- $clear := true -}}
+  {{- range $starts }}{{ if lt (math.Abs (sub . $depth)) $gap }}{{ $clear = false }}{{ break }}{{ end }}{{ end -}}
+  {{- if $clear }}{{ $out = $out | append (sub $edge $depth) }}{{ end -}}
+{{- end -}}
+{{- return $out -}}

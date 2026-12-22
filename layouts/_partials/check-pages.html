@@ -1,0 +1,35 @@
+{{- /* Drafts that would leave out one of the theme's own pages. Runs once for the
+whole site. */ -}}
+{{- /* photos/check-folder.html looks for pages called episodes, 404 or index. */ -}}
+{{- /* Hugo leaves out a draft, and what "hugo new content" makes is a draft. */ -}}
+{{- $content := partialCached "content-dir.html" "" -}}
+{{- if not site.Home.Permalink -}}
+  {{- errorf "Longplay: The site has no home page and no feed, because %s/_index.md is a draft or has a date that hasn't come yet. Remove \"draft = true\" and the date from it." $content -}}
+{{- end -}}
+{{- $list := false }}{{ with site.GetPage "/episodes" }}{{ $list = .Permalink }}{{ end -}}
+{{- if not $list -}}
+  {{- warnf "Longplay: The site has no list of episodes at /episodes/, because %s/episodes/_index.md is a draft or has a date that hasn't come yet. Remove \"draft = true\" and the date from it." $content -}}
+{{- end -}}
+{{- /* Hugo takes outputs only from the site's own hugo.toml. */ -}}
+{{- range slice (slice "podcast" "podcast.xml, the feed") (slice "llms" "llms.txt") -}}
+  {{- if and site.Home.Permalink (not (site.Home.OutputFormats.Get (index . 0))) -}}
+    {{- warnf "Longplay: in hugo.toml, outputs: the home page has no %q output, so the site has no %s. Copy the [outputs] block from the theme's exampleSite/hugo.toml into yours." (index . 0) (index . 1) -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* An episode's name with an accent apart from its letter ("e" and U+0301 for "é"),
+which Hugo on a Mac joins, and the Astro version keeps. Hugo shows the joined name,
+so this reads the folders. */ -}}
+{{- $project := printf "%s/" (strings.TrimSuffix "/" (replace hugo.WorkingDir "\\" "/")) -}}
+{{- range partialCached "content-folders.html" "" -}}
+  {{- $folder := path.Join (strings.TrimPrefix $project (printf "%s/" .)) "episodes" -}}
+  {{- if hasPrefix (printf "%s/" .) $project -}}
+    {{- with try (os.ReadDir $folder) -}}
+      {{- range .Value -}}
+        {{- if and (findRE `[\x{0300}-\x{036F}\x{1100}-\x{11FF}\x{3099}\x{309A}]` .Name 1) (or .IsDir (findRE `(?i)\.(md|mdown|markdown|html?|ad|adoc|asciidoc|org|pandoc|pdc|rst)$` .Name 1)) -}}
+          {{- warnf "Longplay: %s: the accent in its name is written as two characters, as a Mac can save it. Hugo on a Mac joins them and the Astro version doesn't, so the episode gets another address and guid in each, and podcast apps would show it again after a move. Rename it, typing the accent again." (path.Join $folder .Name) -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}

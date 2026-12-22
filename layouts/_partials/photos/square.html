@@ -1,0 +1,5 @@
+{{- /* A square from the middle of a picture, never larger than the picture is.
+
+  partial "photos/square.html" (dict "image" $image "size" 1200 "as" "jpg q82") */ -}}
+{{- $size := int (math.Min .size .image.Width .image.Height) -}}
+{{- return .image.Fill (printf "%dx%d Center %s" $size $size .as) -}}

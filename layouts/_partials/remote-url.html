@@ -1,0 +1,47 @@
+{{- /* An address on another server the way a browser writes it, as the Astro version
+prints it: tabs and line breaks dropped, and spaces at either end, the scheme and the
+server's name in small letters, no port 80 or 443, a slash for an empty path, and in
+the user name and password, the path, the query and what follows # a space, an
+accented letter and what else a browser encodes percent-encoded. A server's name with
+other than plain letters, and . or .. in a path, are left as written.
+
+  partial "remote-url.html" "https://cdn.example/a b/ü.mp3" */ -}}
+{{- $out := partial "url-trim.html" . -}}
+{{- with findRESubmatch `^([a-zA-Z][a-zA-Z0-9+.-]*)://([^/?#\\]*)([^?#]*)(\?[^#]*)?(#.*)?$` $out 1 -}}
+  {{- $parts := index . 0 -}}
+  {{- $scheme := lower (index $parts 1) -}}
+  {{- $server := index $parts 2 }}{{ $user := "" -}}
+  {{- with findRESubmatch `^(.*)@(.*)$` $server 1 -}}
+    {{- $server = index . 0 2 -}}
+    {{- /* The name, then the password after the first colon; each without what a browser encodes there. */ -}}
+    {{- $names := slice -}}
+    {{- range split (index . 0 1) ":" | first 1 | append (delimit (after 1 (split (index . 0 1) ":")) ":") -}}
+      {{- $name := "" -}}
+      {{- range split . "" -}}
+        {{- if eq . " " }}{{ $name = print $name "%20" -}}
+        {{- else if findRE "^[\\x00-\\x1f\"#<>?`{}/:;=@\\[\\\\\\]^|\\x7f]$|[^\\x00-\\x7f]" . 1 }}{{ $name = print $name (urlquery .) -}}
+        {{- else }}{{ $name = print $name . }}{{ end -}}
+      {{- end -}}
+      {{- $names = $names | append $name -}}
+    {{- end -}}
+    {{- $password := index $names 1 -}}
+    {{- with print (index $names 0) (cond (ne $password "") (print ":" $password) "") }}{{ $user = print . "@" }}{{ end -}}
+  {{- end -}}
+  {{- $server = lower $server -}}
+  {{- $port := dict "http" ":80" "https" ":443" -}}
+  {{- $server = strings.TrimSuffix ":" (strings.TrimSuffix (index $port $scheme | default "") $server) -}}
+  {{- $query := "" -}}
+  {{- range split (index $parts 4) "" -}}
+    {{- if eq . " " }}{{ $query = print $query "%20" -}}
+    {{- else if findRE "^[\\x00-\\x1f\"'<>\\x7f]$|[^\\x00-\\x7f]" . 1 }}{{ $query = print $query (urlquery .) -}}
+    {{- else }}{{ $query = print $query . }}{{ end -}}
+  {{- end -}}
+  {{- $after := "" -}}
+  {{- range split (index $parts 5) "" -}}
+    {{- if eq . " " }}{{ $after = print $after "%20" -}}
+    {{- else if findRE "^[\\x00-\\x1f\"<>`\\x7f]$|[^\\x00-\\x7f]" . 1 }}{{ $after = print $after (urlquery .) -}}
+    {{- else }}{{ $after = print $after . }}{{ end -}}
+  {{- end -}}
+  {{- $out = print $scheme "://" $user $server (partial "url-path.html" (index $parts 3 | default "/")) $query $after -}}
+{{- end -}}
+{{- return $out -}}

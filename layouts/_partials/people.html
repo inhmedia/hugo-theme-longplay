@@ -1,0 +1,24 @@
+{{- /* A list of hosts or guests. Each one has a `name`, and the texts asked for. `url`
+is ready for a link. A name on its own is enough. Returns `people` and `problems`.
+
+  partial "people.html" (dict "list" .Params.guests "texts" (slice "role")) */ -}}
+{{- $people := slice }}{{ $problems := slice -}}
+{{- $list := .list -}}
+{{- if and $list (not (reflect.IsSlice $list)) }}{{ $list = slice $list }}{{ end -}}
+{{- range $i, $given := $list -}}
+  {{- $given = cond (reflect.IsMap $given) $given (dict "name" (partial "text.html" $given)) -}}
+  {{- $name := partial "text.html" $given.name -}}
+  {{- if $name -}}
+    {{- $person := dict "name" $name -}}
+    {{- range $.texts }}{{ $person = merge $person (dict . (partial "text.html" (index $given .))) }}{{ end -}}
+    {{- $url := strings.TrimSpace (partial "text.html" $given.url) -}}
+    {{- if not (partial "link-allowed.html" $url) -}}
+      {{- $problems = $problems | append (printf "the link %q of %s was left out: it isn't an address a page should link to." $url $name) -}}
+      {{- $url = "" -}}
+    {{- end -}}
+    {{- $people = $people | append (merge $person (dict "url" (partial "href.html" $url))) -}}
+  {{- else -}}
+    {{- $problems = $problems | append (printf "the name is missing from number %d, so they're left out." (add $i 1)) -}}
+  {{- end -}}
+{{- end -}}
+{{- return dict "people" $people "problems" $problems -}}

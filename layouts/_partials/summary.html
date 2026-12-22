@@ -1,0 +1,11 @@
+{{- /* Text short enough for a title or a description: as it is, or cut between words.
+
+  partial "summary.html" (dict "text" $text "max" 160) */ -}}
+{{- $text := strings.TrimSpace (replaceRE `\s+` " " .text) -}}
+{{- if gt (strings.RuneCount $text) .max -}}
+  {{- $cut := substr $text 0 (sub .max 4) -}}
+  {{- $words := replaceRE ` [^ ]*$` "" $cut -}}
+  {{- if eq $words $cut }}{{ $words = substr $cut 0 (sub .max 5) }}{{ end -}}
+  {{- $text = printf "%s…" (replaceRE `[,;:.\s]+$` "" $words) -}}
+{{- end -}}
+{{- return $text -}}

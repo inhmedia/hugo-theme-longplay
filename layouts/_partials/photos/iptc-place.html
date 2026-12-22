@@ -1,0 +1,12 @@
+{{- /* Whether IPTC fields from `at` to `end` say where: content location (26, 27), city
+(90), sublocation (92), state (95) or country (100, 101). Each field is 0x1C, 2, a
+number and a length in 2 bytes, then the text.
+
+  partial "photos/iptc-place.html" (dict "text" $bytes "at" 0 "end" 100) */ -}}
+{{- $text := .text }}{{ $at := .at }}{{ $end := .end }}{{ $out := false -}}
+{{- range seq 1000 -}}
+  {{- if or (gt (add $at 5) $end) (ne (int (index $text $at)) 28) }}{{ break }}{{ end -}}
+  {{- if and (eq (int (index $text (add $at 1))) 2) (in (slice 26 27 90 92 95 100 101) (int (index $text (add $at 2)))) }}{{ $out = true }}{{ break }}{{ end -}}
+  {{- $at = add $at 5 (mul 256 (int (index $text (add $at 3)))) (int (index $text (add $at 4))) -}}
+{{- end -}}
+{{- return $out -}}

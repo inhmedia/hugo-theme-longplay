@@ -1,0 +1,8 @@
+{{- /* A few lines for the home page, from the start of the middle chapter.
+
+  partial "transcript/excerpt.html" (dict "lines" $lines "chapters" $chapters "count" 4) */ -}}
+{{- $middle := math.Floor (div (sub (len .chapters) 1) 2.0) -}}
+{{- $start := len .lines -}}
+{{- range $i, $line := .lines }}{{ if ge .chapter $middle }}{{ $start = $i }}{{ break }}{{ end }}{{ end -}}
+{{- $start = int (math.Max 0 (math.Min $start (sub (len .lines) .count))) -}}
+{{- return first .count (after $start .lines) -}}

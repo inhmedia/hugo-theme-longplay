@@ -1,0 +1,12 @@
+{{- /* module.replacements, as the settings or HUGO_MODULE_REPLACEMENTS give it: a list,
+or text with commas between, of "path -> folder". Returns a map from each module's path
+to the folder that takes its place, as written: Hugo reads it from themesDir.
+
+  partial "photos/replacements.html" "example.com/theme -> ../theme" */ -}}
+{{- $out := dict -}}
+{{- range cond (reflect.IsSlice .) . (split (print .) ",") -}}
+  {{- with split (print .) "->" -}}
+    {{- if eq (len .) 2 }}{{ $out = merge $out (dict (strings.TrimSpace (index . 0)) (strings.TrimSpace (index . 1))) }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

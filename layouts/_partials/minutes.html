@@ -1,0 +1,5 @@
+{{- /* Minutes only, for a column of lengths: "81 min". Under a minute, seconds. */ -}}
+{{- $s := int (math.Round .) -}}
+{{- $out := printf "%d sec" $s -}}
+{{- if ge $s 60 }}{{ $out = printf "%.0f min" (math.Round (div $s 60.0)) }}{{ end -}}
+{{- return $out -}}

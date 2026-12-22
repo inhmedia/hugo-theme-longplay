@@ -1,0 +1,17 @@
+{{- /* The show artwork from assets/, ready to resize, or false when the setting is
+empty. Says once what podcast apps will object to.
+
+  $artwork := partialCached "artwork.html" "" */ -}}
+{{- $out := false -}}
+{{- with (partialCached "settings.html" "").artwork -}}
+  {{- $name := strings.TrimPrefix "/" (strings.TrimSpace .) -}}
+  {{- with resources.Get $name }}{{ $out = partial "photos/open.html" . }}{{ end -}}
+  {{- if not $out -}}
+    {{- errorf "Longplay: The show artwork, assets/%s, doesn't exist or isn't a JPG or PNG. Check params.podcast.artwork in hugo.toml." $name -}}
+  {{- else if or (ne $out.Width $out.Height) (lt $out.Width 1400) (gt $out.Width 3000) -}}
+    {{- warnf "Longplay: The show artwork is %d × %d pixels. Podcast apps want a square between 1400 × 1400 and 3000 × 3000." $out.Width $out.Height -}}
+  {{- end -}}
+{{- else -}}
+  {{- warnf "Longplay: The feed has no show artwork, and Apple Podcasts requires it. Set params.podcast.artwork in hugo.toml." -}}
+{{- end -}}
+{{- return $out -}}

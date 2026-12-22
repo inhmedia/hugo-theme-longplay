@@ -1,0 +1,13 @@
+{{- /* Transcript paragraphs. Each time is a link that plays the episode from there.
+"audio" is the address of the file, for when there are no scripts. "lit" is the line
+to light until the episode plays.
+
+  partial "lines.html" (dict "lines" $lines "audio" "/audio/48.mp3" "lit" 1) */ -}}
+{{- $audio := .audio }}{{ $lit := .lit }}{{ $before := "" -}}
+{{- range $i, $line := .lines }}
+<div class="line{{ if eq $i $lit }} is-now{{ end }}" data-at="{{ .at }}" data-to="{{ .to }}">
+  <time class="num" datetime="{{ partial "period.html" .at }}"><a href="{{ $audio }}#t={{ .at }}">{{ partial "clock.html" .at }}</a></time>
+  <p>{{ if and .speaker (or .change (ne .speaker $before)) }}<b>{{ .speaker }}</b> {{ end }}{{ .text }}</p>
+</div>
+{{- $before = .speaker -}}
+{{- end -}}

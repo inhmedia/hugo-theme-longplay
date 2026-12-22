@@ -1,0 +1,28 @@
+{{- /* A WebVTT file as its cues, with `start` and `end` in seconds, and the lines under
+the times as `words`. A cue ends at an empty line, or where the next times are.
+
+  partial "transcript/split.html" $file */ -}}
+{{- $text := replaceRE `\r\n?` "\n" (strings.TrimPrefix "\ufeff" .) -}}
+{{- /* Every other kind of space is a plain one. The other two mark places further on. */ -}}
+{{- $text = replaceRE `[\v\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]` " " $text -}}
+{{- $text = replaceRE `[\x1a\x1e]` "" $text -}}
+{{- $time := `(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})` -}}
+{{- $text = replaceRE (printf `(?m)^[ \t\f]*%s[ \t\f]+-->[ \t\f]+%s.*$` $time $time) "\x1e0$1 0$2 0$3 0.$4 0$5 0$6 0$7 0.$8" $text -}}
+{{- $cues := slice -}}
+{{- $blocks := after 1 (split $text "\x1e") -}}
+{{- range $i, $block := $blocks -}}
+  {{- $parts := split $block "\n\n" -}}
+  {{- $rows := strings.TrimSuffix "\n" (index $parts 0) -}}
+  {{- $words := replaceRE `^[^\n]*\n?` "" $rows -}}
+  {{- if and (eq (len $parts) 1) (lt (add $i 1) (len $blocks)) -}}
+    {{- /* It ran into the next cue, past a line that holds a space. */ -}}
+    {{- $words = replaceRE `(?s)^(.+\n[ \t\f]+)\n[^\n]+$` "$1" $words -}}
+  {{- end -}}
+  {{- $t := slice -}}
+  {{- range split (index (split $rows "\n") 0) " " }}{{ $t = $t | append (float .) }}{{ end -}}
+  {{- $cues = $cues | append (dict
+    "start" (add (mul (index $t 0) 3600) (mul (index $t 1) 60) (index $t 2) (index $t 3))
+    "end" (add (mul (index $t 4) 3600) (mul (index $t 5) 60) (index $t 6) (index $t 7))
+    "words" $words) -}}
+{{- end -}}
+{{- return $cues -}}

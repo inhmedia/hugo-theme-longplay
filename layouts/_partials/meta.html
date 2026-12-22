@@ -1,0 +1,32 @@
+{{- /* What a page's head says about it: `title`, `description`, its `address`, whether
+it's out of search engines (`noindex`), its schema.org `type`, and the `episode` it's
+about, or false. */ -}}
+{{- $settings := partialCached "settings.html" "" -}}
+{{- $title := partial "page-title.html" . -}}
+{{- $description := partial "text.html" .Params.description -}}
+{{- $address := .Permalink -}}
+{{- $noindex := partial "switch.html" .Params.noindex -}}
+{{- $type := cond (partial "switch.html" .Params.about) "AboutPage" "WebPage" -}}
+{{- $episode := false -}}
+
+{{- if .IsHome -}}
+  {{- $title = $settings.homeTitle | default $settings.title -}}
+{{- else if eq .Kind "404" -}}
+  {{- $title = "Page not found" -}}
+  {{- $description = printf "There is no page at this address on %s." $settings.title -}}
+  {{- $noindex = true -}}
+{{- else if and (eq .Kind "page") (eq .Section "episodes") -}}
+  {{- $episode = partialCached "episode.html" . .Path -}}
+  {{- if not $episode.complete }}{{ $noindex = true }}{{ $episode = false }}{{ end -}}
+{{- else if eq .Kind "section" -}}
+  {{- $type = "CollectionPage" -}}
+  {{- with partial "pager.html" . -}}
+    {{- $number := cond (gt .PageNumber 1) (printf ", page %d" .PageNumber) "" -}}
+    {{- $address = (urls.Parse $address).ResolveReference (urls.Parse (partial "pager-url.html" .)) -}}
+    {{- $title = print $title $number -}}
+    {{- if or $number (not $description) }}{{ $description = printf "Every episode of %s, newest first%s." $settings.title $number }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- if not $description }}{{ $description = partial "first-paragraph.html" .RawContent | default $settings.description }}{{ end -}}
+{{- if and .IsHome (not (partial "text.html" .Params.description)) }}{{ $description = $settings.description }}{{ end -}}
+{{- return dict "title" $title "description" $description "address" (string $address) "noindex" $noindex "type" $type "episode" $episode -}}

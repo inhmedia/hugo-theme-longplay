@@ -1,0 +1,34 @@
+{{- /* llms.txt: a map of the site for language models (https://llmstxt.org). Every
+episode with its description, then the pages. Pages marked noindex are left out. Titles
+are as written, and descriptions on one line, as in the Astro version. */ -}}
+{{- partial "photos/later.html" . -}}
+{{- $settings := partialCached "settings.html" "" -}}
+{{- $lines := slice (printf "# %s" $settings.title) "" -}}
+{{- with $settings.description }}{{ $lines = $lines | append (printf "> %s" (partial "one-line.html" .)) "" }}{{ end -}}
+{{- $episodes := slice -}}
+{{- range partialCached "episodes.html" "" -}}
+  {{- if not .noindex -}}
+    {{- $name := .title }}{{ with partial "label.html" . }}{{ $name = printf "%s: %s" . $name }}{{ end -}}
+    {{- $transcript := "" }}{{ with .transcript }}{{ $transcript = printf " ([transcript](%s))" (partial "absolute.html" .) }}{{ end -}}
+    {{- $episodes = $episodes | append (printf "- [%s](%s): %s%s" $name .page.Permalink (partial "one-line.html" .description) $transcript) -}}
+  {{- end -}}
+{{- end -}}
+{{- with $episodes -}}
+  {{- $lines = $lines | append "## Episodes" "" -}}
+  {{- range . }}{{ $lines = $lines | append . }}{{ end -}}
+  {{- $lines = $lines | append "" -}}
+{{- end -}}
+{{- with $settings.hosts -}}
+  {{- $lines = $lines | append "## Hosts" "" -}}
+  {{- range . }}{{ $lines = $lines | append (printf "- %s: %s" .name (partial "one-line.html" (printf "%s %s" .bio .more))) }}{{ end -}}
+  {{- $lines = $lines | append "" -}}
+{{- end -}}
+{{- $lines = $lines | append "## Optional" "" -}}
+{{- range partialCached "pages.html" "" -}}
+  {{- if and (ne .Section "episodes") (not .IsHome) -}}
+    {{- $about := partial "one-line.html" (partial "text.html" .Params.description) -}}
+    {{- $lines = $lines | append (printf "- [%s](%s)%s" (partial "page-title.html" .) .Permalink (cond (eq $about "") "" (printf ": %s" $about))) -}}
+  {{- end -}}
+{{- end -}}
+{{- $lines = $lines | append (printf "- [Podcast feed](%s): RSS, every episode, newest first" (absURL "podcast.xml")) "" -}}
+{{- delimit $lines "\n" -}}

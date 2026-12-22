@@ -1,0 +1,6 @@
+{{- /* Stops the build for originals that Hugo would publish. By then Hugo has written
+them to public/, or the folder set with publishDir or --destination, and it doesn't
+empty it before the next build.
+
+  partial "photos/stop.html" (dict "file" "content/party/index.md" "photos" (slice "a.jpg")) */ -}}
+{{- errorf "Longplay: %s: Hugo would publish the original of %s, which can have the place it was taken in it. Copy the [[cascade]] block from the theme's exampleSite/hugo.toml into yours. If the page, or the _index.md of a folder above it, has \"build\", \"_build\" or \"cascade\" in its front matter, add \"publishResources: false\" there. Then delete public/, or the folder you build the site into, before you build again: this build has already put the photos there." .file (delimit .photos ", ") -}}
